@@ -341,7 +341,7 @@
     const mul = 20000, lists = await Promise.all(ks.map(async k => [...new Set((await Promise.all(where.map(w => postings(k, w).catch(() => [])))).flat())].sort((a, b) => a - b)));
     let set = lists[0] || []; for (const l of lists.slice(1)) { const s = new Set(l); set = set.filter(x => s.has(x)); }
     const hits = set.map(p => ({ b: L.cat.books[Math.floor(p / mul)], k: p % mul })).filter(h => h.b);
-    return { hits: hits.slice(0, limit || 400), total: hits.length };
+    return { hits: hits.slice(0, limit || hits.length), total: hits.length };
   }
   async function snippet(h, q) {
     try { const ch = await chunk(h.b.id, h.k), re = libWordRe(q); const segs = ch.seg.map(s => flat(s).join(' ').replace(/<[^>]+>/g, ''));

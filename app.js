@@ -158,16 +158,17 @@ $('#setDone').onclick = () => closeSheet('');
 })();
 
 /* ---------------- view routing ---------------- */
-const VIEWS = ['home', 'listview', 'reader', 'luach', 'cal', 'smv', 'chok', 'rem', 'about', 'guide', 'compass', 'library', 'libread', 'libsave'];
+const VIEWS = ['home', 'listview', 'reader', 'luach', 'cal', 'smv', 'chok', 'rem', 'about', 'guide', 'compass', 'library', 'libread', 'libsave', 'min', 'minnear', 'minshul', 'minalert'];
 let curView = 'home';
 function show(view) {
-  if (curView === 'smv' && view !== 'smv' && window.Luach) Luach.leave();      /* stops the automatic scrolling of the chumash */
+  if (window.Luach && view !== curView) { if (curView === 'smv') Luach.leave(); else Luach.stopScroll(); }      /* automatic scrolling ends with its screen */
   if (window.SidurExtras) SidurExtras.onView(curView, view);            /* the original's "do not disturb me while praying" */
   curView = view; document.body.classList.remove('hdoff'); _lastY = 0;
   VIEWS.forEach(v => $('#' + v).classList.toggle('show', v === view));
   const deep = ((history.state && history.state.depth) || 0) > 1;      /* the shortcut home appears from the second level down */
   document.querySelectorAll('[data-home]').forEach(b => b.classList.toggle('hide', !deep));
   window.scrollTo(0, 0);
+  if (window.Luach) { Luach.fabPaint(); requestAnimationFrame(Luach.fabPaint); }
 }
 function nav(view, state) {
   const st = Object.assign({ view }, state || {});
@@ -193,6 +194,7 @@ window.onpopstate = e => {
   if (st.view === 'smv' && window.Luach) Luach.drawSmv();
   if (st.view === 'chok' && window.SidurExtras) SidurExtras.drawChok();
   if (st.view === 'rem' && window.SidurExtras) SidurExtras.drawRem();
+  if (window.SidurMin && st.view && st.view.startsWith('min')) { show(st.view); return SidurMin.restore(st); }
   if (st.view === 'compass' && window.SidurCompass) return SidurCompass.open(true);
   if (st.view === 'library' && window.SidurLib) return SidurLib.open(true);
   show(st.view || 'home');
@@ -334,6 +336,8 @@ function renderHome() {
     + row('לוח תחנון: ' + (noYor ? esc(info.tachanun) : `<em>${esc(info.tachanun)}</em>`), '', { big: 1 })
     + (info.notes.length ? row(info.notes.map(esc).join(' · ')) : '')
     + (P ? row(`תהילים ליום ${esc(P.dayHe)} בחודש: ${esc(P.tehillim)}`, '', { go: 'menu:showTehilimTypeMenu' }) : '') }];
+  const mn = window.SidurMin && SidurMin.homeRow(now);
+  if (mn) cards.unshift({ k: 'nav', cap: mn.cap, go: '#minnear', rows: row(esc(mn.title), '', { big: 1 }) + row(esc(mn.shul)) });
   if (up.length) cards.push({ k: 'sun', cap: 'הזמנים הקרובים', go: '#luach', rows: up.map((z, i) =>
     row(esc(z.name) + (z.tomorrow ? ' (מחר)' : ''), z.text, { big: !i, note: !i && !z.tomorrow ? relTime(z.min, now) : '' })).join('') });
   const sh = shabbatTimes(now);
@@ -349,6 +353,7 @@ const inDays = n => n <= 0 ? 'היום' : n === 1 ? 'מחר' : n <= 10 ? `בעו
 
 /* ---------------- the small screen of the day ---------------- */
 const ROT_ICON = {
+  nav: '<path d="M20 4 4.5 10.6l6.3 2.6 2.6 6.3z"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   sun: '<path d="M3 18.5h18M6.5 18.5a5.5 5.5 0 0 1 11 0M12 6.5V9M5.3 9.7 7 11.4M18.7 9.7 17 11.4"/>',
   flame: '<path d="M12 3.5c.6 3-3.5 4.6-3.5 8.6a3.5 3.5 0 0 0 7 0c0-1.6-.8-2.5-1.4-3.6M8 20.5h8"/>',
@@ -421,6 +426,8 @@ function go(target, label) {
   if (target === '#luach') return openLuach();
   if (target === '#settings') return openSheet('');
   if (target === '#shul') return openShul();
+  if (target === '#min') return SidurMin.open();
+  if (target === '#minnear') return SidurMin.openNear();
   if (target === '#cal') return Luach.openCal();
   if (target === '#smv') return Luach.openSmv();
   if (target === '#chok') return SidurExtras.openChok();

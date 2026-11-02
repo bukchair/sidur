@@ -161,6 +161,11 @@
     if (curView !== 'smv') nav('smv', { depth: depth() });
     pickParsha(idx, 0);
   }
+  /* a verse found by the search: its parsha and aliyah, and the verse at the top of the screen */
+  function openVerse(idx, c, v) {
+    if (curView !== 'smv') nav('smv', { depth: depth() });
+    loadParsha(idx).then(data => { pickParsha(idx, aliyahOf(data, c, v)); let n = 0; const t = setInterval(() => { const a = document.querySelector('#smvBody [data-k="' + c + ':' + v + '"]'); if (a || ++n > 20) { clearInterval(t); if (a) { a.scrollIntoView({ block: 'start' }); window.scrollBy(0, -110); } } }, 100); });
+  }
   function pickParsha(idx, al) {
     R.idx = idx; R.open = {}; R.allOpen = false; R.hit = null; R.data = null; R.al = al || 0; asStop();
     $('#smvSel').innerHTML = ALL.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join(''); $('#smvSel').value = String(idx);
@@ -265,7 +270,7 @@
   function syncAwake() { const want = (AS.on && !AS.paused) || $('#smv').classList.contains('study');
     if (want && !wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => { });
     if (!want && wake) { wake.release().catch(() => { }); wake = null; } }
-  function asPaint() { $('#asBar').classList.toggle('hide', !AS.on); $('#asPause').textContent = AS.paused ? 'המשך' : 'עצירה'; $('#asSpeed').textContent = 'מהירות ' + AS.speed; $('#smvAuto').setAttribute('aria-pressed', String(AS.on)); }
+  function asPaint() { $('#asBar').classList.toggle('hide', !AS.on); fabPaint(); $('#asPause').textContent = AS.paused ? 'המשך' : 'עצירה'; $('#asSpeed').textContent = 'מהירות ' + AS.speed; $('#smvAuto').setAttribute('aria-pressed', String(AS.on)); }
   function asFrame(ts) {
     if (!AS.on) return;
     if (!AS.paused) { const dt = AS.last ? Math.min(120, ts - AS.last) : 16; AS.carry += RATES[AS.speed] * dt / 1000; const px = Math.floor(AS.carry);
@@ -276,10 +281,18 @@
   function asStop() { AS.on = false; AS.paused = false; if (AS.raf) cancelAnimationFrame(AS.raf); AS.raf = 0; asPaint(); syncAwake(); }
   function asPause(p) { if (!AS.on) return; AS.paused = p === undefined ? !AS.paused : p; AS.last = 0; asPaint(); syncAwake(); }
   $('#smvAuto').onclick = () => AS.on ? asStop() : asStart();
+  /* the same scrolling on every other screen: a round button shows wherever the page is longer than the screen */
+  const NOFAB = ['home', 'compass', 'library'];
+  function fabPaint() { const v = document.querySelector('.view.show'), se = document.scrollingElement || document.documentElement;
+    const want = !AS.on && v && !NOFAB.includes(v.id) && v.id !== 'smv' && se.scrollHeight > innerHeight + 160 && !document.querySelector('.sheet.show');
+    $('#asFab').classList.toggle('hide', !want); }
+  $('#asFab').onclick = asStart;
+  addEventListener('scroll', () => { if (!AS.on) fabPaint(); }, { passive: true }); addEventListener('resize', fabPaint);
+  if (window.ResizeObserver) new ResizeObserver(() => fabPaint()).observe(document.body);
   $('#asPause').onclick = () => asPause(); $('#asStop').onclick = asStop;
   $('#asSlow').onclick = () => { AS.speed = Math.max(1, AS.speed - 1); mem.scroll = AS.speed; saveMem(); asPaint(); };
   $('#asFast').onclick = () => { AS.speed = Math.min(10, AS.speed + 1); mem.scroll = AS.speed; saveMem(); asPaint(); };
   $('#smvStudy').onclick = () => { const on = $('#smv').classList.toggle('study'); $('#smvStudy').setAttribute('aria-pressed', String(on)); syncAwake(); };
 
-  window.Luach = { yzFind, showYz, openCal, drawCal, openSmv, drawSmv, todayCount, todayPanel, weekly, todayNum, leave() { asStop(); $('#smv').classList.remove('study'); $('#smvStudy').setAttribute('aria-pressed', 'false'); syncAwake(); }, yzReady };
+  window.Luach = { yzFind, showYz, openCal, drawCal, openSmv, openVerse, drawSmv, todayCount, todayPanel, weekly, todayNum, fabPaint, stopScroll: asStop, leave() { asStop(); $('#smv').classList.remove('study'); $('#smvStudy').setAttribute('aria-pressed', 'false'); syncAwake(); }, yzReady };
 })();

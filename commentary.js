@@ -169,6 +169,11 @@
       $('#comBody').innerHTML = note + draw(6); $('#comBody')._draw = n => { const top = $('#comBody').scrollTop; $('#comBody').innerHTML = note + draw(n); $('#comBody').scrollTop = top; };
     }).catch(e => { $('#comBody').innerHTML = failed(e); });
   }
+  /* one unit of a book, from the search */
+  function openUnit(b, u) {
+    ready.then(() => { sheet.open(INDEX.books[b].he, '<p class="cnone">טוען...</p>');
+      getJSON('commentary/' + b + '.json').then(f => { const x = f.units[u]; $('#comBody').innerHTML = (x ? `<article class="ce"><div class="csrc">${esc(x.h)}</div><div class="ctx">${x.t}</div></article>` : '') + credit([b]); }).catch(e => { $('#comBody').innerHTML = failed(e); }); });
+  }
   function openVerse(ps, v) {
     sheet.open(`תהילים ${LET(ps)}, ${LET(v)}`, '<p class="cnone">טוען...</p>');
     getJSON('commentary/tehillim/' + String(ps).padStart(3, '0') + '.json').then(f => {
@@ -201,5 +206,5 @@
       Object.values(INDEX.books).map(line).join('') + INDEX.tehillim.map(line).join('') + '</ul>';
   }
 
-  g.SidurCom = { ready, markVerses, decorate, credits, books, select, next, get sel() { return sel; }, get loaded() { return !!INDEX; } };
+  g.SidurCom = { openUnit, openVerse, ready, markVerses, decorate, credits, books, select, next, get sel() { return sel; }, get loaded() { return !!INDEX; } };
 })(window);

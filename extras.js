@@ -44,6 +44,7 @@
       const at = t.lastIndexOf('|'); goTarget(t.slice(5, at), label);
       const a = document.getElementById('sk' + t.slice(at + 1)); if (curView === 'reader' && a) a.scrollIntoView({ block: 'start' }); return;
     }
+    if (t.startsWith('minshul:')) { const [c, i] = t.slice(8).split('|'); return SidurMin.openShulAt(c, +i); }
     if (t === '#chok') return openChok();
     if (t === '#rem') return openRem();
     return go(t, label);
@@ -71,18 +72,19 @@
     add('פרשת המן · שניים מקרא ואחד תרגום', '#haman', 'תפילות');
     try { for (const z of dayInfo(sync(NOW())).times) add(z.name + ' · היום ' + z.text, '#luach', 'זמני היום'); } catch (e) { }
     [['חוק לישראל', '#chok'], ['לוח שנה ויארצייט', '#cal'], ['זמני היום', '#luach'], ['תזכורות', '#rem'], ['ניווט לבית כנסת הקרוב', '#shul'], ['הגדרות', '#settings'], ['מדריך', '#guide'], ['שיתוף הסידור', '#share'], ['כיוון התפילה: מצפן למקום המקדש', '#compass'], ['עזרה (ההנחיות של התוכנה המקורית)', 'page:help'], ['אודות', '#about']].forEach(([l, t]) => add(l, t, 'מסכים'));
+    if (window.SidurMin) for (const c of SidurMin.list()) { add('מניינים · ' + c.n, '#min', 'מניינים'); c.shuls.forEach((s, i) => add(s.n + ' · ' + c.n + (s.a ? ' · ' + s.a : ''), 'minshul:' + c.n + '|' + i, 'מניינים')); }
     sync(NOW()); return (findIndex = out);
   }
   const isFav = t => favs.some(f => f.target === t);
   /* every result, grouped by kind in a fixed order; a strip of the kinds found filters to one of them */
-  const GROUPS = ['תפילות', 'חלקי התפילה', 'תהילים', 'חומש', 'זמני היום', 'יארצייט צדיקים', 'מסכים'], SHOW = 8;
+  const GROUPS = ['תפילות', 'חלקי התפילה', 'תהילים', 'חומש', 'מניינים', 'זמני היום', 'יארצייט צדיקים', 'מסכים'], SHOW = 8;
   let findCat = '', findOpen = {};
   const row = (x, i) => `<li><button class="fr" data-i="${i}"><span class="t">${esc(x.label)}</span>${x.sub ? `<span class="x">${esc(x.sub)}</span>` : ''}</button><button class="star" data-s="${i}" aria-pressed="${isFav(x.target)}" aria-label="מועדף">${isFav(x.target) ? '★' : '☆'}</button></li>`;
   function drawFind() {
     const q = norm($('#findQ').value), terms = q.split(' ').filter(Boolean);
     if (!terms.length) {
       const hits = favs.map(f => ({ label: f.label, target: f.target, group: 'מועדפים' }));
-      $('#findCats').innerHTML = ''; $('#findNote').textContent = favs.length ? 'המועדפים שלך' : 'אפשר לחפש תפילה, חלק בתפילה, פרק תהילים, פרשה, זמן מזמני היום, צדיק ברשימת היארצייט או מסך. התוצאות מסודרות לפי סוג. הכוכב שומר תוצאה למועדפים.';
+      $('#findCats').innerHTML = ''; $('#findNote').textContent = favs.length ? 'המועדפים שלך' : 'אפשר לחפש כל מילה: בנוסח התפילות, בתהילים, בחומש, ברש"י ובמפרשיו, בחוק לישראל, בפירושים, בספרייה, בבתי הכנסת וברשימת היארצייט. התוצאות מסודרות לפי סוג. הכוכב שומר תוצאה למועדפים.';
       $('#findRes').innerHTML = hits.map((x, i) => row(x, i)).join(''); $('#findRes')._hits = hits; return;
     }
     const last = x => x.n.slice(x.n.lastIndexOf('·') + 1).trim();
@@ -92,7 +94,7 @@
     for (const g in by) by[g].sort((a, b) => (last(b).startsWith(terms[0]) ? 1 : 0) - (last(a).startsWith(terms[0]) ? 1 : 0));
     const cats = GROUPS.filter(g => by[g]); if (findCat && !by[findCat]) findCat = '';
     $('#findCats').innerHTML = cats.length > 1 ? `<button data-c="" aria-pressed="${!findCat}">הכול <small>${found.length}</small></button>` + cats.map(g => `<button data-c="${g}" aria-pressed="${findCat === g}">${g} <small>${by[g].length}</small></button>`).join('') : '';
-    $('#findNote').textContent = found.length ? '' : 'לא נמצא. אפשר לנסות מילה אחת בלבד, או כתיב אחר.';
+    $('#findNote').textContent = '';
     const hits = []; let html = '';
     for (const g of (findCat ? [findCat] : cats)) {
       const all = by[g], cut = findCat || findOpen[g] ? all.length : SHOW;
@@ -100,25 +102,54 @@
       if (all.length > cut) html += `<li class="fmore"><button data-more="${g}">עוד ${all.length - cut} ב${g}</button></li>`;
     }
     $('#findRes').innerHTML = html; $('#findRes')._hits = hits;
-    libFind(q);
+    ftsFind(q); libFind(q);
+  }
+  /* the words of everything built into the app, without a connection; rows come by group, and each one's words in place as it is shown */
+  let ftsT = 0, ftsQ = '', ftsGroups = [];
+  function ftsRows(g, from, n, q) {
+    const hits = $('#findRes')._hits; let html = '';
+    for (const d of g.docs.slice(from, from + n)) { hits.push({ fts: d, label: d, group: g.title }); const i = hits.length - 1; html += `<li><button class="fr" data-i="${i}"><span class="t" id="ftsT${i}"></span><span class="sn" id="ftsS${i}"></span></button></li>`;
+      SidurFts.snippet(d, q).then(s => { if (ftsQ !== q) return; hits[i].label = s.label; const t = document.getElementById('ftsT' + i), x = document.getElementById('ftsS' + i); if (t) t.textContent = s.label; if (x) x.innerHTML = s.html; }).catch(() => { }); }
+    return html;
+  }
+  function ftsFind(q) {
+    clearTimeout(ftsT); ftsQ = q; const wait = document.getElementById('ftsWait'); if (wait) wait.remove();
+    if (!window.SidurFts || q.replace(/\s/g, '').length < 2) return;
+    $('#findRes').insertAdjacentHTML('afterbegin', '<li class="fwait" id="ftsWait">מחפש בכל הטקסטים...</li>');
+    ftsT = setTimeout(() => SidurFts.search($('#findQ').value).then(docs => {
+      if (ftsQ !== q) return; const w = document.getElementById('ftsWait'); if (w) w.remove(); ftsGroups = SidurFts.byGroup(docs); let html = '';
+      for (const g of ftsGroups) html += `<li class="fgrp">${g.title}<small>${g.docs.length}</small></li>` + ftsRows(g, 0, 8, q) + (g.docs.length > 8 ? `<li class="fmore"><button data-fts="${g.id}" data-at="8">עוד ${g.docs.length - 8} ${g.title}</button></li>` : '');
+      const anchor = document.getElementById('libWait'); if (anchor) anchor.insertAdjacentHTML('beforebegin', html); else $('#findRes').insertAdjacentHTML('beforeend', html);
+      if (!docs.length && !$('#findRes').querySelector('.fr') && !document.getElementById('libWait')) $('#findNote').textContent = 'לא נמצא. אפשר לנסות מילה אחת בלבד, או כתיב אחר.';
+    }).catch(() => { const w = document.getElementById('ftsWait'); if (w) w.remove(); }), 300);
   }
   /* the library answers after a short pause, so typing stays quick; its hits are sections, and a snippet of the
      words in their place comes in as each section arrives */
   let libT = 0, libQ = '';
+  let libLists = {}, libWords = '';
+  function libRows(all, from, n) {
+    const hits = $('#findRes')._hits || []; $('#findRes')._hits = hits;
+    return all.slice(from, from + n).map(h => { hits.push({ lib: h, label: h.b.he, group: 'ספרייה' }); const i = hits.length - 1;
+      return `<li><button class="fr" data-i="${i}" data-lib="${i}"><span class="t">${esc(h.b.he)} · <span class="lk"></span></span><span class="sn" id="libSn${i}"></span></button></li>`; }).join('');
+  }
+  /* the words in place, for the rows that have none yet; a section where the words do not stand together in one passage leaves the list */
+  function libFill() {
+    ($('#findRes')._hits || []).forEach((x, i) => { if (!x.lib || x.asked) return; x.asked = 1; SidurLib.snippet(x.lib, libWords).then(s => { const el = document.getElementById('libSn' + i); if (!el) return; if (s) { el.innerHTML = s.html; x.lib.seg = s.seg; const lk = el.closest('.fr').querySelector('.lk'); if (lk) lk.textContent = s.label; } else el.closest('li').remove(); }); });
+  }
   function libFind(q) {
     clearTimeout(libT); if (!window.SidurLib || q.replace(/\s/g, '').length < 2) return;
     libQ = q; $('#findRes').insertAdjacentHTML('beforeend', '<li class="fwait" id="libWait">מחפש גם בספרייה...</li>');
     libT = setTimeout(() => SidurLib.search($('#findQ').value).then(r => {
       if (libQ !== q) return; const w = $('#libWait'); if (w) w.remove(); if (!r.hits.length) return;
       const SHELF = { tanakh: 'תנ"ך', talmud: 'תלמוד', mishnah: 'משנה', midrash: 'מדרש', halakhah: 'הלכה', chasidut: 'חסידות', musar: 'מוסר', kabbalah: 'קבלה' };
+      if (r.total > r.hits.length) $('#findRes').insertAdjacentHTML('beforeend', `<li class="fwait">בספרייה נמצאו ${r.total} קטעים. מוצגים ${r.hits.length} הראשונים, ואפשר לצמצם עם מילה נוספת.</li>`);
       const by = {}; for (const h of r.hits) (by[h.b.shelf] = by[h.b.shelf] || []).push(h);
-      let html = ''; const hits = $('#findRes')._hits || [];
-      for (const sh of Object.keys(SHELF)) { const all = by[sh]; if (!all) continue;
-        html += `<li class="fgrp">בספרייה · ${SHELF[sh]}<small>${all.length}</small></li>` + all.slice(0, 8).map(h => { hits.push({ lib: h, label: h.b.he, group: 'ספרייה' }); const i = hits.length - 1;
-          return `<li><button class="fr" data-i="${i}" data-lib="${i}"><span class="t">${esc(h.b.he)} · <span class="lk"></span></span><span class="sn" id="libSn${i}"></span></button></li>`; }).join('');
+      let html = ''; const hits = $('#findRes')._hits || []; libLists = {}; libWords = q;
+      for (const sh of Object.keys(SHELF)) { const all = by[sh]; if (!all) continue; libLists[sh] = all;
+        html += `<li class="fgrp">בספרייה · ${SHELF[sh]}<small>${all.length}</small></li>` + libRows(all, 0, 8) + (all.length > 8 ? `<li class="fmore"><button data-libmore="${sh}" data-at="8">עוד ${all.length - 8} ב${SHELF[sh]}</button></li>` : '');
       }
       $('#findRes').insertAdjacentHTML('beforeend', html); $('#findRes')._hits = hits;
-      hits.forEach((x, i) => { if (!x.lib) return; SidurLib.snippet(x.lib, q).then(s => { const el = document.getElementById('libSn' + i); if (!el) return; if (s) { el.innerHTML = s.html; x.lib.seg = s.seg; const lk = el.closest('.fr').querySelector('.lk'); if (lk) lk.textContent = s.label; } else el.closest('li').remove(); }); });
+      libFill();
     }).catch(() => { const w = $('#libWait'); if (w) w.textContent = 'החיפוש בספרייה צריך חיבור לאינטרנט, או ספרים שהורדו.'; }), 450);
   }
   $('#findCats').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; findCat = b.dataset.c; drawFind(); $('#findRes').parentNode.scrollTop = 0; };
@@ -126,9 +157,12 @@
   $('#findQ').oninput = () => { findOpen = {}; drawFind(); };
   $('#findRes').onclick = e => {
     const more = e.target.closest('[data-more]'); if (more) { findOpen[more.dataset.more] = 1; return drawFind(); }
+    const fm = e.target.closest('[data-fts]'); if (fm) { const g = ftsGroups.find(x => x.id === fm.dataset.fts), at = +fm.dataset.at, li = fm.parentNode, n = 30; if (g) { li.insertAdjacentHTML('beforebegin', ftsRows(g, at, n, ftsQ)); if (at + n < g.docs.length) { fm.dataset.at = at + n; fm.textContent = 'עוד ' + (g.docs.length - at - n) + ' ' + g.title; } else li.remove(); } return; }
+    const lm = e.target.closest('[data-libmore]'); if (lm) { const all = libLists[lm.dataset.libmore] || [], at = +lm.dataset.at, li = lm.parentNode, n = 30; li.insertAdjacentHTML('beforebegin', libRows(all, at, n)); libFill(); if (at + n < all.length) { lm.dataset.at = at + n; lm.textContent = 'עוד ' + (all.length - at - n); } else li.remove(); return; }
     const hits = $('#findRes')._hits || [], s = e.target.closest('.star');
     if (s) { const x = hits[+s.dataset.s], at = favs.findIndex(f => f.target === x.target); if (at >= 0) favs.splice(at, 1); else favs.push({ label: x.label, target: x.target }); store.set('favs', favs); return drawFind(); }
     const b = e.target.closest('.fr'); if (!b) return; const x = hits[+b.dataset.i]; closeSheet('Find');
+    if (x.fts) return SidurFts.open(x.fts);
     if (x.lib) return SidurLib.openBook(x.lib.b.id, x.lib.k, { hl: $('#findQ').value, seg: x.lib.seg });
     goTarget(x.target, x.label);
   };
@@ -228,6 +262,7 @@
         tl.push({ from: dayAt(d, 0, from).getTime(), date: dateOf(from), next: first ? first.name + ' (מחר)' : '', time: first ? first.text : '', after: '', line: saying(from) });
       }
       try { sync(NOW()); } catch (e) { }
+      if (window.SidurMin) { try { SidurMin.addAlarms(alarms, now, dayAt, HORIZON); } catch (e) { } }
       alarms.sort((a, b) => a.at - b.at);
       try { if (N) { N.setAlarms(JSON.stringify(alarms.slice(0, 200))); N.setWidget(JSON.stringify(tl)); } } catch (e) { }
       if (CAP) iosSchedule(alarms);
@@ -252,6 +287,7 @@
   const chDone = () => chMem.done[chKey()] || [];
   const CH = { n: 0, day: 'yom1', names: [] }, CHDAYS = [['yom1', 'ראשון'], ['yom2', 'שני'], ['yom3', 'שלישי'], ['yom4', 'רביעי'], ['yom5', 'חמישי'], ['leil6', 'ליל שישי'], ['yom6', 'שישי']];
   const ALL = C.PARSHA.concat(['וזאת הברכה']);
+  function openChokAt(n, day) { CH.n = n; CH.day = day; if (curView !== 'chok') nav('chok', { depth: depth() }); drawChok(); window.scrollTo(0, 0); }
   function openChok() {
     const week = String(Luach.weekly(Luach.todayNum()) || '').split(' - ').map(x => ALL.indexOf(x)).filter(i => i >= 0), wd = C.dow(Luach.todayNum());
     CH.names = week; CH.n = (week.length ? week[0] : 0) + 1; CH.day = wd >= 5 ? 'yom6' : 'yom' + (wd + 1);
@@ -299,5 +335,5 @@
   $('#chokSel').onchange = e => { CH.n = +e.target.value; drawChok(); window.scrollTo(0, 0); };
   $('#chokDays').onclick = e => { const b = e.target.closest('button'); if (!b) return; CH.day = b.dataset.day; drawChok(); window.scrollTo(0, 0); };
 
-  window.SidurExtras = { goTarget, openRem, drawRem, openChok, drawChok, openFind, onView, onSetting, plan, chokToday, addRems, hasRem, zmanNames, whenText, canNotify: () => !!(N || CAP) };
+  window.SidurExtras = { openChokAt, goTarget, openRem, drawRem, openChok, drawChok, openFind, onView, onSetting, plan, chokToday, addRems, hasRem, zmanNames, whenText, canNotify: () => !!(N || CAP) };
 })();

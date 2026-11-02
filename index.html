@@ -605,6 +605,51 @@ body.hdoff .steps{top:env(safe-area-inset-top)}
 .asbar button{min-height:40px;padding:0 12px}
 .asbar button:active{background:var(--page2)}
 .asbar span{padding:0 8px;color:var(--mute);font-size:13.5px}
+/* automatic scrolling on every screen that scrolls: a round button at the corner, above the commentary bar when it is shown */
+
+/* minyanim: the nearest one, the city, one synagogue, the alerts */
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-family:var(--f-ui);font-size:13.5px;color:var(--mute)}
+.mcity select{font:800 19px var(--f-ui);color:var(--ins);background:none;border:0;min-height:44px;max-width:62vw;padding:0}
+.mcity .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mhero{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--pri);color:var(--on-pri);border-radius:16px;padding:12px 14px;margin:6px 0 10px;font-family:var(--f-ui);cursor:pointer}
+.mhm{display:grid;gap:1px;min-width:0}.mhm small{font-size:12.5px;font-weight:600}.mhm b{font-size:19px;font-weight:800}.mhm span{font-size:13.5px;overflow-wrap:anywhere}
+.mnvb,.mnvbig{background:var(--gold);color:var(--gold-ink);font-family:var(--f-ui);font-weight:800;text-align:center}
+.mnvb{border-radius:12px;padding:12px 16px;font-size:15px}
+.mnvbig{display:block;width:100%;min-height:56px;border-radius:16px;font-size:19px;margin:12px 0 8px}
+.mnv{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:var(--page2);color:var(--ins);font:700 13px var(--f-ui)}
+.mtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--page2);border-radius:12px;padding:4px;font-family:var(--f-ui)}
+.mtabs button{min-height:40px;border-radius:9px;text-align:center;color:var(--mute);font-weight:600;font-size:15px}
+.mtabs button[aria-selected="true"]{background:var(--page);color:var(--ins);font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.mlist{list-style:none;margin:4px 0 0;padding:0;font-family:var(--f-ui)}
+.mlist li{border-bottom:1px solid var(--hair)}
+.mlist li>button,.mrow{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:56px;padding:4px 0}
+.mlist b{font-size:18px;font-weight:800;color:var(--ins);font-variant-numeric:tabular-nums}
+.mlist li.past{opacity:.6}
+.mw{display:grid;gap:1px;min-width:0}.mw>span{font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}.mw small{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+.mtie{font-style:normal;font-size:11.5px;font-weight:700;color:var(--gold-ink);background:var(--gold-hi);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.mnone,.msrc{font-family:var(--f-ui);font-size:13.5px;line-height:1.55;color:var(--mute);margin:12px 0}
+.msrc{font-size:12.5px}
+.mbig{display:grid;justify-items:center;text-align:center;gap:2px;font-family:var(--f-ui);padding-top:6px}
+.mbig small{font-size:15px;font-weight:700;color:var(--gold-mk)}.mbig b{font-size:62px;font-weight:800;line-height:1.05;color:var(--ins);font-variant-numeric:tabular-nums}
+.mbig em{font-style:normal;font-size:15px;font-weight:600;color:var(--ins)}.mbig strong{margin-top:10px;font-size:23px;font-weight:800;color:var(--ink)}.mbig span{font-size:16px;color:var(--mute);overflow-wrap:anywhere}
+.mopen{display:block;width:100%;text-align:center}
+.mcap2{font-family:var(--f-ui);font-size:14px;font-weight:700;color:var(--mute);margin:16px 0 6px}
+.mname{margin:6px 0 0;font:800 24px var(--f-ui);color:var(--ink)}.maddr{margin:2px 0 0;font:400 16px var(--f-ui);color:var(--mute)}
+.mgrp{border-bottom:1px solid var(--hair);padding:10px 0;font-family:var(--f-ui)}.mgrp h3{margin:0 0 7px;font-size:15px;font-weight:800;color:var(--ins)}.mgrp>div{display:flex;flex-wrap:wrap;gap:6px}
+.mchip{display:inline-grid;justify-items:center;min-width:58px;background:var(--page2);border-radius:10px;padding:5px 8px}.mchip b{font-size:16px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}.mchip small{font-size:11px;min-height:14px;color:var(--mute)}
+.mchip.tied{background:var(--gold-hi)}.mchip.tied b,.mchip.tied small{color:var(--gold-ink)}
+.mpicks{background:var(--page2);border-radius:16px;padding:2px 14px;font-family:var(--f-ui)}
+.mpick{display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;gap:10px;min-height:72px;padding:6px 0;border-bottom:1px solid var(--hair)}
+.mpick .mpn{font-size:17px;font-weight:800}.mpick small{font-size:13.5px}.mpick .lnk{justify-self:start;font-size:13px;font-weight:600;color:var(--ins);min-height:32px}
+.msw{width:52px;height:32px;border-radius:999px;background:var(--mute);padding:3px;display:flex;justify-content:flex-end}.msw[aria-checked="true"]{background:var(--pri);justify-content:flex-start}.msw i{width:26px;height:26px;border-radius:50%;background:var(--page);box-shadow:0 1px 3px rgba(0,0,0,.3)}.msw[disabled]{opacity:.45}
+.mchoose{margin:0 0 6px}
+.mchips4,.mchips7{display:grid;gap:6px;font-family:var(--f-ui)}.mchips4{grid-template-columns:repeat(4,minmax(0,1fr))}.mchips7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.mchips4 button,.mchips7 button{min-height:46px;border-radius:12px;background:var(--page2);color:var(--ink);text-align:center;font-weight:700;font-size:15px}
+.mchips4 button[aria-pressed="true"],.mchips7 button[aria-pressed="true"]{background:var(--pri);color:var(--on-pri)}
+.asfab{position:fixed;z-index:30;inset-inline-end:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
+  background:var(--page);color:var(--ins);border:1px solid var(--rule);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.asfab:active{background:var(--page2)}
+body:has(#comBar:not(.hide)) .asfab,body:has(#comBar:not(.hide)) .asbar{bottom:calc(72px + env(safe-area-inset-bottom))}
 
 .askbox{position:fixed;left:50%;top:50%;transform:translate(-50%,-46%);z-index:42;width:min(90vw,420px);background:var(--page);color:var(--ink);font-family:var(--f-ui);
   border-radius:18px;box-shadow:var(--shadow2);
@@ -1048,7 +1093,7 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
     <div class="box now hide" id="nowBox"><span class="cap">עכשיו אומרים</span></div>
     <ol class="toc" id="mainlist"></ol>
     <div class="rot hide" id="rot" role="group" aria-roledescription="carousel" aria-label="היום"></div>
-    <nav class="tiles" id="tiles" aria-label="כלים"><button class="tile" data-go="#cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>לוח שנה</span></button><button class="tile" data-go="#luach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18M6.5 18.5a5.5 5.5 0 0 1 11 0M12 6.5V9M5.3 9.7 7 11.4M18.7 9.7 17 11.4"/></svg><span>זמני היום</span></button><button class="tile go1" data-go="#shul"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4.5 10.6l6.3 2.6 2.6 6.3z"/></svg><span>בית כנסת</span></button><button class="tile" data-go="#rem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 17v-6a5.5 5.5 0 0 1 11 0v6l1.5 1.5H5zM10 20.6a2.2 2.2 0 0 0 4 0"/></svg><span>תזכורות</span></button><button class="tile" data-go="#find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20 20"/></svg><span>חיפוש</span></button><button class="tile" data-go="#share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="12" r="2.3"/><circle cx="17" cy="6" r="2.3"/><circle cx="17" cy="18" r="2.3"/><path d="m8.6 10.9 6.3-3.7M8.6 13.1l6.3 3.7"/></svg><span>שיתוף</span></button><button class="tile" data-go="#library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h3v15H5zM9.5 4.5h3v15h-3zM14.2 5.2l2.9-.8 3.4 14.6-2.9.8z"/></svg><span>ספרייה</span></button><button class="tile" data-go="#compass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 6.8 14 12l-2 5.2-2-5.2z"/></svg><span>כיוון המקדש</span></button><button class="tile" data-go="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11"/><circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="12" r="2.3"/><circle cx="17.5" cy="17" r="2.3"/></svg><span>הגדרות</span></button><button class="tile" data-go="#guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5.2 7.5 4.8 4.5 5v12.5c3-.2 5.5.2 7.5 1.5 2-1.3 4.500-1.700 7.500-1.500V5c-3-.2-5.500.2-7.500 1.500zM12 6.500V19"/></svg><span>מדריך</span></button></nav>
+    <nav class="tiles" id="tiles" aria-label="כלים"><button class="tile" data-go="#cal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>לוח שנה</span></button><button class="tile" data-go="#luach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18M6.5 18.5a5.5 5.5 0 0 1 11 0M12 6.5V9M5.3 9.7 7 11.4M18.7 9.7 17 11.4"/></svg><span>זמני היום</span></button><button class="tile go1" data-go="#min"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4.5 10.6l6.3 2.6 2.6 6.3z"/></svg><span>בית כנסת</span></button><button class="tile" data-go="#rem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 17v-6a5.5 5.5 0 0 1 11 0v6l1.5 1.5H5zM10 20.6a2.2 2.2 0 0 0 4 0"/></svg><span>תזכורות</span></button><button class="tile" data-go="#find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20 20"/></svg><span>חיפוש</span></button><button class="tile" data-go="#share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="12" r="2.3"/><circle cx="17" cy="6" r="2.3"/><circle cx="17" cy="18" r="2.3"/><path d="m8.6 10.9 6.3-3.7M8.6 13.1l6.3 3.7"/></svg><span>שיתוף</span></button><button class="tile" data-go="#library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h3v15H5zM9.5 4.5h3v15h-3zM14.2 5.2l2.9-.8 3.4 14.6-2.9.8z"/></svg><span>ספרייה</span></button><button class="tile" data-go="#compass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 6.8 14 12l-2 5.2-2-5.2z"/></svg><span>כיוון המקדש</span></button><button class="tile" data-go="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h11"/><circle cx="16" cy="7" r="2.3"/><circle cx="10" cy="12" r="2.3"/><circle cx="17.5" cy="17" r="2.3"/></svg><span>הגדרות</span></button><button class="tile" data-go="#guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5.2 7.5 4.8 4.5 5v12.5c3-.2 5.5.2 7.5 1.5 2-1.3 4.500-1.700 7.500-1.500V5c-3-.2-5.500.2-7.500 1.500zM12 6.500V19"/></svg><span>מדריך</span></button></nav>
     <div class="foot" id="infoBar"></div>
     <nav class="col" id="colophon"><button data-go="#find">מועדפים</button><button data-go="#about">אודות</button></nav>
     <p class="ded">אשר ניסן בן לאה מליא לברכה ולהצלחה</p>
@@ -1144,7 +1189,6 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
     <div class="smvfoot hide" id="smvFoot"><button class="pbtn main" id="smvDone"></button><button class="pbtn" id="smvNext"></button></div>
     <p class="smvcred">מקרא ותרגום אונקלוס: נחלת הכלל. רש"י ושפתי חכמים: Metsudah Publications 2009, רישיון CC-BY. גור אריה, מזרחי, ברטנורא ומשכיל לדוד: נחלת הכלל. הטקסטים הדיגיטליים מתוך ספריא (sefaria.org).</p>
   </div></div>
-  <div class="asbar hide" id="asBar"><button id="asSlow">לאט</button><span id="asSpeed"></span><button id="asFast">מהר</button><button id="asPause">עצירה</button><button id="asStop">ביטול</button></div>
 </section>
 
 <!-- ============ CHOK LEYISRAEL ============ -->
@@ -1162,6 +1206,43 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
     <div id="chokBody"></div>
     <div class="smvfoot"><button class="pbtn main hide" id="chokDone"></button></div>
   </div></div>
+</section>
+
+
+<section id="min" class="view">
+  <div class="hd">
+    <div class="st"><button class="ib" data-back aria-label="חזרה"><i class="chev"></i></button><button class="ib hide" data-home aria-label="לעמוד הראשי"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button></div>
+    <div class="ttl">מניינים</div>
+    <div class="en"></div>
+  </div>
+  <div class="frame"><div class="leaf" id="minBody"></div></div>
+</section>
+
+<section id="minnear" class="view">
+  <div class="hd">
+    <div class="st"><button class="ib" data-back aria-label="חזרה"><i class="chev"></i></button><button class="ib hide" data-home aria-label="לעמוד הראשי"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button></div>
+    <div class="ttl">המניין הקרוב</div>
+    <div class="en"></div>
+  </div>
+  <div class="frame"><div class="leaf" id="minNearBody"></div></div>
+</section>
+
+<section id="minshul" class="view">
+  <div class="hd">
+    <div class="st"><button class="ib" data-back aria-label="חזרה"><i class="chev"></i></button><button class="ib hide" data-home aria-label="לעמוד הראשי"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button></div>
+    <div class="ttl">בית כנסת</div>
+    <div class="en"></div>
+  </div>
+  <div class="frame"><div class="leaf" id="minShulBody"></div></div>
+</section>
+
+<section id="minalert" class="view">
+  <div class="hd">
+    <div class="st"><button class="ib" data-back aria-label="חזרה"><i class="chev"></i></button><button class="ib hide" data-home aria-label="לעמוד הראשי"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button></div>
+    <div class="ttl">התראות על מניינים</div>
+    <div class="en"></div>
+  </div>
+  <div class="frame"><div class="leaf" id="minAlertBody"></div></div>
 </section>
 
 <!-- ============ REMINDERS ============ -->
@@ -1244,7 +1325,7 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
   <div class="frame"><div class="leaf">
   <div class="aboutbody">
     <h3>סידור וחומש בית אהרן וישראל</h3>
-    <p class="ab-sub">נוסח קרלין סטולין · גרסה <span data-ver>2.42</span> · ניתן בחינם</p>
+    <p class="ab-sub">נוסח קרלין סטולין · גרסה <span data-ver>2.43</span> · ניתן בחינם</p>
     <p class="ab-lead">הסידור, החומש, חוק לישראל, ספר תהילים ולוח השנה במקום אחד, בנוסח חסידות קארלין סטאלין.</p>
     <div class="abthanks">
       <h4>תודות</h4>
@@ -1485,20 +1566,25 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
   <div class="askbtns" id="shulBtns"></div>
 </div>
 
-<script src="hebcal.js?v=mv954bnf"></script>
-<script src="shuls.js?v=mv954bnf"></script>
-<script src="calcore.js?v=mv954bnf"></script>
-<script src="rt.js?v=mv954bnf"></script>
-<script src="orig.js?v=mv954bnf"></script>
-<script src="engine.js?v=mv954bnf"></script>
-<script src="commentary.js?v=mv954bnf"></script>
-<script src="sizes.js?v=mv954bnf"></script>
-<script src="app.js?v=mv954bnf"></script>
-<script src="luach.js?v=mv954bnf"></script>
-<script src="extras.js?v=mv954bnf"></script>
+<script src="hebcal.js?v=mvyrxp0i"></script>
+<div class="asbar hide" id="asBar"><button id="asSlow">לאט</button><span id="asSpeed"></span><button id="asFast">מהר</button><button id="asPause">עצירה</button><button id="asStop">ביטול</button></div>
+<button class="asfab hide" id="asFab" aria-label="גלילה אוטומטית" title="גלילה אוטומטית"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M6 11l6 6 6-6"/><path d="M6 20h12"/></svg></button>
+<script src="shuls.js?v=mvyrxp0i"></script>
+<script src="calcore.js?v=mvyrxp0i"></script>
+<script src="rt.js?v=mvyrxp0i"></script>
+<script src="orig.js?v=mvyrxp0i"></script>
+<script src="engine.js?v=mvyrxp0i"></script>
+<script src="commentary.js?v=mvyrxp0i"></script>
+<script src="sizes.js?v=mvyrxp0i"></script>
+<script src="app.js?v=mvyrxp0i"></script>
+<script src="luach.js?v=mvyrxp0i"></script>
+<script src="minyanim-data.js?v=mvyrxp0i"></script>
+<script src="minyanim.js?v=mvyrxp0i"></script>
+<script src="fullsearch.js?v=mvyrxp0i"></script>
+<script src="extras.js?v=mvyrxp0i"></script>
 <script src="vendor/daf-renderer.js"></script>
-<script src="library.js?v=mv954bnf"></script>
-<script src="compass.js?v=mv954bnf"></script>
-<script src="guide.js?v=mv954bnf"></script>
+<script src="library.js?v=mvyrxp0i"></script>
+<script src="compass.js?v=mvyrxp0i"></script>
+<script src="guide.js?v=mvyrxp0i"></script>
 </body>
 </html>
