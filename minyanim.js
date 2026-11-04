@@ -16,7 +16,11 @@
   function defaultCity() {
     if (cityName && cityOf(cityName)) return cityOf(cityName);
     const here = (place().name || '').split(',')[0].trim();
-    return cityOf(here) || null;
+    const hit = cityOf(here); if (hit) return hit;
+    /* a city without minyanim of its own: the closest city in the list, if it is near */
+    const p = place(); if (!p.latitude) return null; const me = { lat: toDeg(p.latitude), lon: toDeg(p.longitude) }; let best = null, bd = 30;
+    for (const c of cities) if (c.geo) { const d = kmBetween(me, { lat: c.geo[0], lon: c.geo[1] }); if (d < bd) { bd = d; best = c; } }
+    return best;
   }
 
   /* ---- the sunset's move since the scan day: only the difference is used, so each city keeps the scan's own time ---- */

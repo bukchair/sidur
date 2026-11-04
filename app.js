@@ -204,7 +204,6 @@ window.onpopstate = e => {
    puts the app aside. A sheet that is open without a step of its own in the history is simply closed. */
 window.SidurBack = () => {
   /* the two small dialogs (the synagogue, the question near sunset) are not steps of their own: back closes them */
-  if ($('#shulbox').classList.contains('show')) { closeShul(); return true; }
   if ($('#askbox').classList.contains('show')) { $('#scrimAsk').classList.remove('show'); $('#askbox').classList.remove('show'); return true; }
   if (window.SidurLib && SidurLib.back()) return true;   /* inside the bookcase: the tray, the volume, the shelf, one at a time */
   const st = history.state || {}, open = [...document.querySelectorAll('.sheet.show')];
@@ -425,7 +424,7 @@ const menus = [];
 function go(target, label) {
   if (target === '#luach') return openLuach();
   if (target === '#settings') return openSheet('');
-  if (target === '#shul') return openShul();
+  if (target === '#shul') return SidurMin.open();          /* one list of synagogues in the whole app */
   if (target === '#min') return SidurMin.open();
   if (target === '#minnear') return SidurMin.openNear();
   if (target === '#cal') return Luach.openCal();
@@ -669,55 +668,17 @@ function redraw() {
   else if (curView === 'chok') SidurExtras.drawChok();
 }
 
-/* ---------------- navigate to the nearest synagogue ---------------- */
-const SHULS = window.SHULS || [];
+/* ---------------- how a navigation link opens on this device (the synagogues themselves are in minyanim.js) ---------------- */
 const IS_APP = location.hostname === 'sidur.local';          // inside the Android app
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const IS_ANDROID = IS_APP || /Android/.test(navigator.userAgent);
-let shulSel = 0, shulGps = null, shulPicked = false, shulDone = null;
 const kmBetween = (a, b) => { const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371; };
-function cityPos() {
-  const c = place(); if (!c.latitude) return null;
-  return { lat: toDeg(c.latitude), lon: toDeg(c.longitude), src: 'city' };
-}
-const shulWhere = () => shulGps || cityPos();   // device location when allowed, otherwise the city chosen in the settings
-function nearestShul(pos) { let best = 0; SHULS.forEach((s, i) => { if (kmBetween(pos, s) < kmBetween(pos, SHULS[best])) best = i; }); return best; }
 function shulLinks(s) {
   const q = encodeURIComponent(s.q), waze = `https://waze.com/ul?q=${q}&navigate=yes`;
   if (IS_ANDROID) return [['פתח ניווט', `geo:0,0?q=${q}`]];   // the device asks which navigation app to use
   if (IS_IOS) return [['Waze', waze], ['מפות', `https://maps.apple.com/?daddr=${q}&dirflg=d`]];
   return [['Waze', waze], ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${q}`]];
 }
-function drawShul() {
-  const shulPos = shulWhere(); if (shulPos && !shulPicked) shulSel = nearestShul(shulPos);
-  const near = shulPos ? nearestShul(shulPos) : -1, s = SHULS[shulSel];
-  $('#shulQ').textContent = `לפתוח ניווט אל ${s.name}?`;
-  $('#shulList').innerHTML = SHULS.map((x, i) => {
-    const km = shulPos ? kmBetween(shulPos, x) : null;
-    const dist = km === null ? '' : (km < 1 ? 'פחות מק"מ' : (km < 20 ? km.toFixed(1) : Math.round(km)) + ' ק"מ');
-    return `<button class="shulrow" role="radio" aria-checked="${i === shulSel}" data-i="${i}"><span class="dot"></span><span class="tx"><b>${esc(x.name)}</b>${x.lines.map(esc).join('<br>')}</span><span class="near">${i === near ? 'הקרוב · ' : ''}${dist}</span></button>`;
-  }).join('');
-  $('#shulNote').textContent = !shulPos ? '' : shulPos.src === 'gps' ? 'המרחק בקו אווירי, לפי מיקום המכשיר.'
-    : `המרחק בקו אווירי, לפי העיר שבהגדרות (${place().name || ''}). אישור גישה למיקום ידייק את הבחירה.`;
-  $('#shulBtns').innerHTML = '<button data-x="0">ביטול</button>' + shulLinks(s).map(([t, u]) => `<button class="main" data-u="${esc(u)}">${esc(t)}</button>`).join('');
-}
-function closeShul() { $('#scrimShul').classList.remove('show'); $('#shulbox').classList.remove('show'); const f = shulDone; shulDone = null; if (f) f(); }
-function openShul(done) {
-  if (!SHULS.length) { if (done) done(); return; }
-  shulDone = done || null; shulPicked = false; shulSel = 0;
-  const redraw = () => { if ($('#shulbox').classList.contains('show')) drawShul(); };
-  drawShul(); $('#scrimShul').classList.add('show'); $('#shulbox').classList.add('show');
-  if (!CITIES.length) setTimeout(redraw, 1200);            // opened from the cover before the city list arrived
-  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => {
-    shulGps = { lat: p.coords.latitude, lon: p.coords.longitude, src: 'gps' }; redraw();
-  }, () => {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
-}
-$('#shulList').onclick = e => { const r = e.target.closest('.shulrow'); if (!r) return; shulSel = +r.dataset.i; shulPicked = true; drawShul(); };
-$('#shulBtns').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const u = b.dataset.u; closeShul(); if (!u) return;
-  if (IS_APP || u.startsWith('geo:')) location.href = u; else window.open(u, '_blank', 'noopener');
-};
-$('#scrimShul').onclick = closeShul;
 
 /* ---------------- splash ---------------- */
 const ORIG_MONTH = { 'חשון': 'מרחשוון', 'סיון': 'סיוון' };   // the original's own spelling of the month names (engine/month-names.mjs)
@@ -731,7 +692,8 @@ function startSplash() {
   try { const n = NOW(), h = HebCal.fromGregorian(n.getFullYear(), n.getMonth() + 1, n.getDate()); const m = h.monthHeb.replace(/[֑-ׇ]/g, ''); $('#spMonth').textContent = (ORIG_MONTH[m] || m) + ' ' + h.yearHeb; } catch (e) {}
   setTimeout(() => { _tDone = true; tryHideSplash(); }, cfg.splashMs);
   /* the gold button on the cover opens the navigation question and keeps the cover up until it is answered */
-  $('#spShul').addEventListener('click', e => { e.stopPropagation(); _hold = true; openShul(() => { _hold = false; _tDone = true; _cReady = true; hideSplash(); }); });
+  /* the cover's button opens the same screen as the home page's: the splash leaves, and the list comes as soon as the siddur is ready */
+  $('#spShul').addEventListener('click', e => { e.stopPropagation(); _tDone = true; _cReady = true; hideSplash(); const run = () => SidurMin.open(); if (ENG) run(); else window.__afterBoot = run; });
   splashEl.addEventListener('click', () => { _tDone = true; _cReady = true; hideSplash(); }, { once: true });
   setTimeout(() => { _tDone = true; _cReady = true; tryHideSplash(); }, 6000);
 }
