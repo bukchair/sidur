@@ -63,7 +63,7 @@
 
   /* ---------------- the sets on the shelves, from the catalog ---------------- */
   /* the eight walls, in the order one meets them turning left, and the sets that stand in each */
-  const WALLS = [{ id: 'tanakh', name: 'תנ"ך', sets: ['tanakh', 'mefarshim'] }, { id: 'talmud', name: 'תלמוד', sets: ['bavli', 'minor', 'yeru'] }, { id: 'mishnah', name: 'משנה', sets: ['mishna'] }, { id: 'midrash', name: 'מדרש', sets: ['midrash'] },
+  const WALLS = [{ id: 'tanakh', name: 'תנ"ך', sets: ['tanakh', 'mefarshim', 'targum'] }, { id: 'talmud', name: 'תלמוד', sets: ['bavli', 'minor', 'yeru'] }, { id: 'mishnah', name: 'משנה', sets: ['mishna'] }, { id: 'midrash', name: 'מדרש', sets: ['midrash'] },
     { id: 'halakhah', name: 'הלכה', sets: ['shulchan', 'rambam', 'halacha'] }, { id: 'chasidut', name: 'חסידות', sets: ['chasidut'] }, { id: 'musar', name: 'מוסר', sets: ['musar'] }, { id: 'kabbalah', name: 'קבלה', sets: ['kabbalah'] }];
   /* what one keeps at hand, under the hall */
   const KEEP = [{ t: 'ממשיכים', k: 'lect' }, { t: 'לימוד היום', k: 'today' }, { t: 'מועדפים', k: 'fav' }, { t: 'אחרונים', k: 'recent' }, { t: 'סימניות', k: 'marks' }, { t: 'שמור בטלפון', k: 'save' }];
@@ -83,11 +83,16 @@
     const halacha = pick(b => b.shelf === 'halakhah' && !sa.includes(b) && !rambam.includes(b));
     /* the commentators of the Tanakh stand on a shelf of their own, one volume to a commentator, the great ones of the Torah first */
     const idx = new Map(L.cat.books.map((b, i) => [b.id, i])), at = b => idx.get(b.on) ?? 1e9, pri = v => { const i = PRI.findIndex(r => v.books.some(b => r.test(b.id))); return i < 0 ? 99 : i; };
-    const mef = grouped(L.cat.books.filter(b => b.kind === 'commentary' && b.shelf === 'tanakh' && b.he), fam).map((v, i) => ({ name: v.name, books: v.books.sort((x, y) => at(x) - at(y)), i })).sort((x, y) => (pri(x) - pri(y)) || (x.i - y.i));
+    const isTarg = b => b.group.includes('תרגומים'), famVols = f => grouped(L.cat.books.filter(b => b.kind === 'commentary' && b.shelf === 'tanakh' && b.he && f(b)), fam);
+    const shelfOf = vs => vs.map((v, i) => ({ name: v.name, books: v.books.sort((x, y) => at(x) - at(y)), i })).sort((x, y) => (pri(x) - pri(y)) || (x.i - y.i));
+    const mef = shelfOf(famVols(b => !isTarg(b))), targ = shelfOf(famVols(isTarg)), tp = v => { const i = ['תרגום אונקלוס', 'תרגום יונתן', 'תרגום ירושלמי'].indexOf(v.name); return i < 0 ? 9 : i; };
+    for (const v of targ) if (v.name === 'תרגום') v.name = short(v.books[0].he).replace(' על ', ' ');
+    targ.sort((x, y) => tp(x) - tp(y));
     const chas = pick(b => b.shelf === 'chasidut'); const ba = chas.findIndex(b => b.he === 'בית אהרן'); if (ba > 0) chas.unshift(chas.splice(ba, 1)[0]);
     SETS = [
       { id: 'tanakh', name: 'תנ"ך', full: 'תנ"ך', sub: 'ניקוד וטעמים · מצודות ומפרשים', tex: 'navy', vols: vols(tanakh) },
       { id: 'mefarshim', name: 'מפרשים', full: 'מפרשי התנ"ך', sub: 'רש"י, אור החיים, רמב"ן, אבן עזרא ועוד', tex: 'burgundy', vols: mef },
+      { id: 'targum', name: 'תרגומים', full: 'תרגומים', sub: 'אונקלוס, יונתן בן עוזיאל, ירושלמי ותרגומי הכתובים', tex: 'green', vols: targ },
       { id: 'chasidut', name: 'חסידות', full: 'ספרי חסידות', sub: 'בית אהרן בראש המדף', tex: 'black', vols: vols(chas) },
       { id: 'bavli', name: 'ש"ס בבלי', full: 'ש"ס בבלי', sub: 'עם רש"י ותוספות', tex: 'burgundy', vols: vols(bavli) },
       { id: 'minor', name: 'מסכתות קטנות', full: 'מסכתות קטנות וספרי עזר', sub: 'אבות דרבי נתן, סופרים, שמחות ועוד', tex: 'green', vols: vols(minor) },
@@ -147,7 +152,7 @@
     const w = WALLS[H.at], ss = setsOf(w); if (!ss.length || area) return;
     H.a = Math.round(H.a / 45) * 45; H.zoom = 420; paint(true); store.set('libwall', H.at); area = w;
     $('#lbHero').src = `img/lib-${w.id}.webp`; $('#lbAT').textContent = w.name; { const t = tally(w); $('#lbAN').textContent = t.comm ? `${num(t.all)} ספרים: ${detail(t)}` : detail(t); }
-    $('#lbRows').innerHTML = ss.map(s => `<div class="h3"><span>${esc(s.full)}</span><small>${esc(s.sub)}<br>${num(s.vols.length)} ${s.vols.some(v => v.books.length > 1) ? 'כרכים' : 'ספרים'}${commOf(s) ? ' · ' + num(commOf(s)) + ' מפרשים' : ''}</small></div><div class="case t-${s.tex}"><div class="svrow" data-set="${SETS.indexOf(s)}">`
+    $('#lbRows').innerHTML = ss.map(s => `<div class="h3"><span>${esc(s.full)}</span><small>${esc(s.sub)}<br>${num(s.vols.length)} ${s.vols.some(v => v.books.length > 1) ? 'כרכים' : 'ספרים'}${commOf(s) && !/^(mefarshim|targum)$/.test(s.id) ? ' · ' + num(commOf(s)) + ' מפרשים' : ''}</small></div><div class="case t-${s.tex}"><div class="svrow" data-set="${SETS.indexOf(s)}">`
       + s.vols.map((v, k) => `<button class="bigsp${v.books.every(b => !have(b)) ? ' off' : ''}" data-vol="${k}" style="--i:${Math.min(k, 30)};--b:${bri(k)};--fs:${Math.min(23, Math.max(13, 96 / Math.max(3, v.name.length)))}px" aria-label="${esc(v.name)}"><span class="nm">${esc(v.name)}</span><span class="no">${CalCore.heNum(k + 1)}</span></button>`).join('')
       + '</div></div>').join('');
     head(w.name, 'ספרייה › ' + w.name); $('#lbArea').scrollTop = 0;
