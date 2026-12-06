@@ -147,7 +147,9 @@
   /* ================= chumash: Shnayim Mikra with Rashi and the commentaries on Rashi ================= */
   const ALL = C.PARSHA.concat(['וזאת הברכה']), ALIYA = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי'], BOOK_HE = ['בראשית', 'שמות', 'ויקרא', 'במדבר', 'דברים'];
   const SUP = { s: 'שפתי חכמים', g: 'גור אריה', m: 'מזרחי', b: 'ברטנורא', d: 'משכיל לדוד' };
-  const R = { idx: -1, al: 0, data: null, open: {}, allOpen: false, hit: null }, pCache = {}, supCache = {}, supState = {};
+  const R = { idx: -1, al: 0, data: null, open: {}, allOpen: false, hit: null, oh: null, ohOpen: {} }, pCache = {}, supCache = {}, supState = {}, ohCache = {};
+  /* Or HaChaim: on the verse itself, one file per parsha, read when the parsha opens */
+  const loadOh = i => ohCache[i] ? Promise.resolve(ohCache[i]) : getJ('smv/h' + two(i) + '.json').then(j => (ohCache[i] = j));
   const mem = Object.assign({ mark: null, done: {}, scroll: 4 }, store.get('smv', {})), saveMem = () => store.set('smv', mem);
   const two = i => (i < 9 ? '0' : '') + (i + 1);
   const getJ = u => fetch(u).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
@@ -167,7 +169,8 @@
     loadParsha(idx).then(data => { pickParsha(idx, aliyahOf(data, c, v)); let n = 0; const t = setInterval(() => { const a = document.querySelector('#smvBody [data-k="' + c + ':' + v + '"]'); if (a || ++n > 20) { clearInterval(t); if (a) { a.scrollIntoView({ block: 'start' }); window.scrollBy(0, -110); } } }, 100); });
   }
   function pickParsha(idx, al) {
-    R.idx = idx; R.open = {}; R.allOpen = false; R.hit = null; R.data = null; R.al = al || 0; asStop();
+    R.idx = idx; R.open = {}; R.allOpen = false; R.hit = null; R.data = null; R.oh = ohCache[idx] || null; R.ohOpen = {}; R.al = al || 0; asStop();
+    if (!R.oh) loadOh(idx).then(j => { if (R.idx === idx) { R.oh = j; if (R.data) keepPlace(drawSmv); } }, () => { });
     $('#smvSel').innerHTML = ALL.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join(''); $('#smvSel').value = String(idx);
     $('#smvTitle').textContent = 'פרשת ' + ALL[idx]; $('#smvSub').textContent = ''; $('#smvAl').innerHTML = ''; $('#smvFoot').classList.add('hide'); $('#smvResume').classList.add('hide');
     $('#smvBody').innerHTML = '<p class="empty">טוען את הפרשה...</p>';
@@ -191,7 +194,7 @@
     return `<div class="com sup"><span class="lb">על רש"י:</span>${chips}</div>` + boxes;
   }
   function verseHtml(V, mark) {
-    const k = V[0] + ':' + V[1], rs = V[5] || [], link = {}, open = R.allOpen || R.open[k];
+    const k = V[0] + ':' + V[1], rs = V[5] || [], link = {}, open = R.allOpen || R.open[k], oh = R.oh && R.oh[k];
     rs.forEach((r, ri) => { if (r[2] >= 0) for (let w = r[2]; w <= r[3]; w++) if (link[w] === undefined) link[w] = ri; });
     const words = V[2].split(' ').map((t, wi) => {
       if (!cfg.smvTaamim) { if (t === '׀') return ''; t = stripTaamim(t); }
@@ -200,9 +203,10 @@
     const mikra = `<p class="mikra">${words}${V[4] ? ` <span class="pm">(${V[4]})</span>` : ''}</p>`;
     let h = `<article class="pv${k === mark ? ' marked' : ''}" data-k="${k}"><div class="pn">${C.heNum(V[1]).replace(/["']/g, '')}</div><div class="pb">${mikra}` +
       (cfg.smvTwice ? mikra.replace('class="mikra"', 'class="mikra again"') : '') + (cfg.smvTargum && V[3] ? `<p class="targum">${esc(V[3])}</p>` : '') +
-      `<div class="pact">${rs.length ? `<button class="rbtn" aria-expanded="${!!open}">רש"י${rs.length > 1 ? ' · ' + rs.length : ''}</button>` : ''}<button class="mbtn">${k === mark ? 'הסימנייה כאן' : 'עצרתי כאן'}</button></div>`;
+      `<div class="pact">${rs.length ? `<button class="rbtn" aria-expanded="${!!open}">רש"י${rs.length > 1 ? ' · ' + rs.length : ''}</button>` : ''}${oh ? `<button class="obtn" aria-expanded="${!!R.ohOpen[k]}">אור החיים</button>` : ''}<button class="mbtn">${k === mark ? 'הסימנייה כאן' : 'עצרתי כאן'}</button></div>`;
     if (rs.length) h += `<div class="rashi"${open ? '' : ' hidden'}>` + rs.map((r, ri) => `<div class="rc${R.hit === k + '#' + ri ? ' hit' : ''}" data-i="${ri}">${r[0] ? '<b>' + esc(r[0]) + '</b> ' : ''}${r[1]}${supHtml(k, ri, r[4])}</div>`).join('') +
       (V[6] ? `<div class="rc more">${supHtml(k, -1, V[6])}</div>` : '') + '</div>';
+    if (oh && R.ohOpen[k]) h += '<div class="ohbox"><div class="csrc">אור החיים</div>' + oh.map(x => `<div class="ohc">${x[2]}</div>`).join('') + '</div>';
     return h + '</div></article>';
   }
   function drawSmv() {
@@ -252,6 +256,7 @@
     const sup = t.closest('.sup .c'); if (sup) return toggleSup(k, +sup.dataset.ri, sup.dataset.w);
     const rw = t.closest('.rw'); if (rw) return showRashi(art, k, +rw.dataset.r);
     if (t.closest('.rbtn')) { const box = art.querySelector('.rashi'); if (box.hidden) return showRashi(art, k, -1); box.hidden = true; t.closest('.rbtn').setAttribute('aria-expanded', 'false'); delete R.open[k]; return; }
+    if (t.closest('.obtn')) { if (R.ohOpen[k]) delete R.ohOpen[k]; else { R.ohOpen[k] = true; if (AS.on && !AS.paused) asPause(true); } return keepPlace(drawSmv); }
     if (t.closest('.mbtn')) { const [c, v] = k.split(':').map(Number); mem.mark = mem.mark && mem.mark.idx === R.idx && mem.mark.c === c && mem.mark.v === v ? null : { idx: R.idx, c, v }; saveMem(); keepPlace(drawSmv); }
   };
   $('#smvAl').onclick = e => { const b = e.target.closest('button'); if (!b) return; R.al = +b.dataset.al; drawSmv(); window.scrollTo(0, 0); };

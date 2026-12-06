@@ -3,7 +3,7 @@
    The library has its own index in library.js. Hits are found by the index; the words are shown in their place when a row is drawn. */
 'use strict';
 (function () {
-  const SUP = { s: 'שפתי חכמים', g: 'גור אריה', m: 'מזרחי', b: 'ברטנורא', d: 'משכיל לדוד' }, ALLP = (window.CalCore ? CalCore.PARSHA : []).concat(['וזאת הברכה']);
+  const SUP = { s: 'שפתי חכמים', g: 'גור אריה', m: 'מזרחי', b: 'ברטנורא', d: 'משכיל לדוד', h: 'אור החיים' }, ALLP = (window.CalCore ? CalCore.PARSHA : []).concat(['וזאת הברכה']);
   const PRE = ['', 'ו', 'ה', 'ב', 'כ', 'ל', 'מ', 'ש', 'וה', 'וב', 'ול', 'שה', 'שב', 'בה', 'מה', 'לה', 'כש', 'וש', 'דה'];   /* a word with the little letters before it */
   const GROUPS = [['p', 'בנוסח התפילות'], ['t', 'בתהילים'], ['o', 'בחומש ובתרגום'], ['r', 'ברש"י ובמפרשיו'], ['k', 'בחוק לישראל'], ['c', 'בפירושים על התפילה'], ['h', 'בפירושים על תהילים'], ['g', 'במדריך']];
   const nrm = w => String(w).replace(/[֑-ׇ]/g, '').replace(/[^א-ת]/g, '').replace(/ך/g, 'כ').replace(/ם/g, 'מ').replace(/ן/g, 'נ').replace(/ף/g, 'פ').replace(/ץ/g, 'צ');

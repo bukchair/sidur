@@ -41,7 +41,10 @@
       let cat = null;
       if (!LOCAL) { try { const r = await fetch('lib-data/catalog.json'); if (r.ok) { cat = await r.json(); L.base = 'lib-data/'; } } catch (e) { } }
       if (!cat) cat = await (await fetch('lib/catalog.json')).json();
-      L.cat = cat; L.packs = cat.packs || [];
+      /* books the owner ruled out of the library (6.12.2026): Targum Neofiti, Shadal, Reggio, Cassuto, Rabbi Sacks. Their place in the
+         list is kept, because the search index counts books by their place; nothing shows, reads or finds them */
+      cat.books = cat.books.map(b => OUT_ID.test(b.id) || OUT_AUTHOR.includes(b.author) ? { id: b.id, he: '', title: '', shelf: '', group: [], kind: 'removed', version: {} } : b);
+      L.cat = cat; L.packs = cat.packs || []; L.count = cat.books.filter(b => b.kind !== 'removed').length;
       for (const b of cat.books) { L.by[b.id] = b; if (b.kind === 'commentary' && b.on) (L.comm[b.on] = L.comm[b.on] || []).push(b); }
       refreshInstalled();
       return cat;
@@ -52,6 +55,7 @@
   function refreshInstalled() {
     try { L.installed = N && N.libPacks ? (JSON.parse(N.libPacks()).installed || {}) : {}; } catch (e) { L.installed = {}; }
   }
+  const OUT_ID = /^targum_neofiti$/, OUT_AUTHOR = ['שד"ל', "יצחק שמואל רג'יו", 'משה דוד קאסוטו', 'יונתן זקס'];
   const partsOf = p => (p && p.parts ? p.parts.map(f => f.replace(/\.zip$/, '')) : [p ? p.id : '']);
   const packIn = id => { const p = L.packs.find(x => x.id === id); return !!p && partsOf(p).every(x => L.installed[x]); };
   const have = b => !b.pack || packIn(b.pack) || !LOCAL;      /* in a browser everything reads online */
@@ -211,7 +215,8 @@
   /* ---------------- the reader ---------------- */
   const R = { id: null, k: 0, t: null, mode: store.get('libmode', 'daf'), open: {}, hl: null };
   async function openBook(id, k, opt) {
-    opt = opt || {}; await load(); const b = L.by[id]; if (!b) return;
+    opt = opt || {}; if (!wired) { wired = true; wire(); }   /* a book opened from the search, before the hall was ever entered */
+    await load(); const b = L.by[id]; if (!b) return;
     const t = await toc(id).catch(() => null); if (!t) { alert0('אין חיבור לאינטרנט, והספר הזה לא שמור בטלפון.'); return; }
     if (opt.label) { const s = t.sections.find(x => x.label === opt.label); if (s) k = s.k; }
     if (k === undefined || k === null || !t.sections.some(x => x.k === k)) k = ((store.get('libpos', {})[id] || {}).k) ?? t.sections[0].k;
@@ -223,6 +228,27 @@
   const isTalmud = b => b.shelf === 'talmud' && b.group[0] === 'בבלי';
   const dh = s => { s = String(s).replace(/<[^>]+>/g, ''); const m = s.match(/^(.{2,90}?)\s+[–-]\s+/); return m ? `<b class="dh">${esc(m[1])}</b> ${esc(s.slice(m[0].length))}` : esc(s); };
   const flat = x => Array.isArray(x) ? x.flat(Infinity) : [x];
+  const PRI = [/^rashi_on/, /^tosafot_on/, /^steinsaltz_on/, /^metzudat_david/, /^metzudat_zion/, /^bartenura/, /^penei_moshe/, /^mishnah_berurah/, /^biur_halacha/, /^onkelos/,
+    /^or_hachaim_on/, /^ramban_on/, /^ibn_ezra_on/, /^sforno_on/, /^rashbam_on/, /^kli_yakar_on/, /^ba_al_haturim_on/, /^radak_on/, /^malbim_on/];
+  const fam = c => short(c.he).replace(/ על .*$/, '');
+  /* a commentary on the whole Torah is one book, listed under Bereshit: it belongs to all five books, and its chapter is found
+     in its own contents by the book's name and the chapter's number. One arranged by parashot cannot be placed under a chapter
+     (it is still found by the search) */
+  const TORAH = { genesis: 'בראשית', exodus: 'שמות', leviticus: 'ויקרא', numbers: 'במדבר', deuteronomy: 'דברים' };
+  const wide = c => c.on === 'genesis' && c.sections > 51;
+  const commsOf = id => TORAH[id] ? (L.comm[id] || []).filter(c => !wide(c)).concat((L.comm.genesis || []).filter(wide)) : (L.comm[id] || []);
+  async function kOf(c, label) {
+    if (!TORAH[R.id] || !wide(c)) return R.k;
+    const t = await toc(c.id), he = TORAH[R.id]; if (t.sections.some(x => (x.path || []).includes('נח'))) return null;
+    const sec = t.sections.find(x => x.label === label && (x.path || []).length === 1 && (x.path[0] === he || x.path[0] === 'ספר ' + he));
+    return sec ? sec.k : null;
+  }
+  /* which commentators the page shows: all of them listed, the shown ones marked */
+  function pickHtml() {
+    const all = R.all || []; if (all.length < 2) return '';
+    return `<details class="lrpick"${R.pickOpen ? ' open' : ''}><summary>מפרשים: מוצגים ${R.shown.size} מתוך ${all.length}</summary><p>לחיצה על שם מוסיפה או מסירה אותו. הבחירה נשמרת גם לספרים אחרים.</p><div class="pk">`
+      + all.map(c => `<button data-pick="${esc(fam(c))}" aria-pressed="${R.shown.has(c.id)}">${esc(fam(c))}</button>`).join('') + '</div></details>';
+  }
   async function drawReader() {
     const b = L.by[R.id], sec = R.t.sections.find(x => x.k === R.k), i = R.t.sections.indexOf(sec);
     $('#lrT').textContent = short(b.he) + ' ' + sec.label; $('#lrC').textContent = (sec.path || []).join(' · ') || (b.group || []).join(' · ');
@@ -235,11 +261,14 @@
     document.querySelectorAll('#lrModes [data-mode]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mode === (talmud ? R.mode : 'read'))));
     $('#lrBody').innerHTML = '<p class="lbwait">טוען...</p>';
     let ch; try { ch = await chunk(R.id, R.k); } catch (e) { $('#lrBody').innerHTML = '<p class="lbnote">אין חיבור לאינטרנט, והספר הזה לא שמור בטלפון.</p>'; return; }
-    /* the main commentaries first; a page asks for at most 24 of them */
-    const PRI = [/^rashi_on/, /^tosafot_on/, /^steinsaltz_on/, /^metzudat_david/, /^metzudat_zion/, /^bartenura/, /^penei_moshe/, /^mishnah_berurah/, /^biur_halacha/, /^onkelos/];
+    /* the chief commentaries first. A page shows 24 of them unless the reader chose otherwise: a choice is kept by the
+       commentator's name, so Or HaChaim chosen in Bereshit is there in Shemot too */
     const pri = c => { const i = PRI.findIndex(r => r.test(c.id)); return i < 0 ? (c.pack === b.pack ? 50 : 99) : i; };
-    const comms = (L.comm[R.id] || []).slice().sort((x, y) => pri(x) - pri(y)).slice(0, 24);
-    const cdata = await Promise.all(comms.map(c => chunk(c.id, R.k).then(x => ({ c, seg: x.seg })).catch(() => null)));
+    const all = commsOf(R.id).slice().sort((x, y) => pri(x) - pri(y)), pick = store.get('libcomm', {});
+    R.all = all;
+    const comms = all.filter((c, i) => { const p = pick[fam(c)]; return p === true || (p !== false && i < 24); }).slice(0, 40);
+    R.shown = new Set(comms.map(c => c.id));
+    const cdata = await Promise.all(comms.map(c => kOf(c, sec.label).then(k => k === null ? null : chunk(c.id, k)).then(x => x && ({ c, seg: x.seg })).catch(() => null)));
     R.comms = cdata.filter(Boolean);
     if (talmud && R.mode === 'daf') return drawDaf(ch);
     drawRead(ch);
@@ -255,7 +284,7 @@
       return `<div class="seg${R.seg === i ? ' hit' : ''}" id="ls${i}"><div class="txt">${R.hl ? mark(txt, R.hl) : txt}</div>${btns ? `<div class="tools">${btns}<button class="mk" data-mark="${i}" aria-label="סימניה">☆</button></div>` : `<div class="tools"><button class="mk" data-mark="${i}" aria-label="סימניה">☆</button></div>`}${com}</div>`;
     }).join('');
     if (whole.length) html += whole.map((x, j) => `<details class="whole"><summary>${esc(x.c.he)} <small>${flat(x.seg).filter(Boolean).length}</small></summary>${flat(x.seg).filter(Boolean).map(dh).join('<br>')}</details>`).join('');
-    $('#lrBody').innerHTML = `<div class="lrtxt">${html}</div>` + srcLine();
+    $('#lrBody').innerHTML = pickHtml() + `<div class="lrtxt">${html}</div>` + srcLine();
     if (R.seg !== null && R.seg !== undefined) { const el = document.getElementById('ls' + R.seg); if (el) el.scrollIntoView({ block: 'center' }); R.seg = null; } else window.scrollTo(0, 0);
   }
   function srcLine() {
@@ -339,7 +368,7 @@
     const where = ['search/'].concat(LOCAL ? Object.keys(L.installed).map(p => 'search/' + p + '/') : []);
     const mul = 20000, lists = await Promise.all(ks.map(async k => [...new Set((await Promise.all(where.map(w => postings(k, w).catch(() => [])))).flat())].sort((a, b) => a - b)));
     let set = lists[0] || []; for (const l of lists.slice(1)) { const s = new Set(l); set = set.filter(x => s.has(x)); }
-    const hits = set.map(p => ({ b: L.cat.books[Math.floor(p / mul)], k: p % mul })).filter(h => h.b);
+    const hits = set.map(p => ({ b: L.cat.books[Math.floor(p / mul)], k: p % mul })).filter(h => h.b && h.b.kind !== 'removed');
     return { hits: hits.slice(0, limit || hits.length), total: hits.length };
   }
   async function snippet(h, q) {
@@ -413,6 +442,9 @@
       if (e.target.id === 'lrZoom') { dafZoom = dafZoom > 1.05 ? 1 : 2.4; return fitDaf(dafZoom > 1 ? { x: 290, y: 60, cx: $('#lrDaf').clientWidth / 2, cy: 0, top: 0 } : null); }
       const m = e.target.closest('[data-mark]'); if (m) { const i = +m.dataset.mark, sec = R.t.sections.find(x => x.k === R.k), marks = store.get('libmarks', []), at = marks.findIndex(f => f.id === R.id && f.k === R.k && f.seg === i);
         if (at >= 0) marks.splice(at, 1); else marks.unshift({ id: R.id, k: R.k, seg: i, label: sec.label, snip: (document.querySelector('#ls' + i + ' .txt') || {}).textContent.slice(0, 40) }); store.set('libmarks', marks.slice(0, 200)); m.textContent = at >= 0 ? '☆' : '★'; return; }
+      const pk = e.target.closest('[data-pick]'); if (pk) { const pick = store.get('libcomm', {}), on = pk.getAttribute('aria-pressed') === 'true';
+        if (!on && R.shown.size >= 40) return; pick[pk.dataset.pick] = !on; store.set('libcomm', pick); R.pickOpen = true; R.open = {}; const top = window.scrollY; return drawReader().then(() => window.scrollTo(0, top)); }
+      if (e.target.closest('.lrpick summary')) { R.pickOpen = !$('.lrpick').open; return; }
       const b = e.target.closest('[data-seg][data-c]'); if (!b) return; const i = +b.dataset.seg, j = +b.dataset.c; R.open[i] = R.open[i] === j ? undefined : j;
       chunk(R.id, R.k).then(drawRead);
     });
@@ -455,7 +487,7 @@
     buildSets(); drawHall(); sizeHall();
     if (book) closeVol(true); if (drawerOpen) closeTray(); if (area) leaveArea();
     /* the room comes round to the wall one stood at last */
-    const at = Math.min(7, Math.max(0, store.get('libwall', 0) | 0)); head('ספרייה', `${num(L.cat.books.length)} ספרים · ${HINT}`); H.zoom = 0; H.a = at * 45 - 45; paint(false);
+    const at = Math.min(7, Math.max(0, store.get('libwall', 0) | 0)); head('ספרייה', `${num(L.count)} ספרים · ${HINT}`); H.zoom = 0; H.a = at * 45 - 45; paint(false);
     requestAnimationFrame(() => requestAnimationFrame(() => { H.a = at * 45; paint(true, true); }));
   }
   window.SidurLib = { open, openBook, openSave, search, snippet, load, packs: () => L.packs, getPack, cat: () => L.cat, back: () => { if (curView === 'library' && (drawerOpen || book || area)) { $('#lbBack').click(); return true; } return false; }, reader: () => curView === 'libread' && drawReader() };

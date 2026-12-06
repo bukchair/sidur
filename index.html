@@ -590,6 +590,10 @@ body.hdoff .steps{top:env(safe-area-inset-top)}
 .pact button{font-size:13.5px;color:var(--ins);border:1px solid var(--hair);padding:3px 10px 4px;font-family:var(--f-serif)}
 .pact .rbtn[aria-expanded="true"]{border-color:var(--rule);background:var(--page2)}
 .rashi{margin-top:8px;border-inline-start:2px solid var(--rule);padding-inline-start:10px}
+.ohbox{margin-top:8px;border-inline-start:2px solid var(--ins);padding-inline-start:10px}
+.ohc{font-size:calc(var(--fs) * .78);line-height:1.75;padding:5px 0;text-align:justify}
+.ohc b{color:var(--ins)}
+.ohc small{font-size:.85em;color:var(--mute)}
 .rc{font-size:calc(var(--fs) * .78);line-height:1.7;padding:5px 0;text-align:justify}
 .rc.hit{background:color-mix(in srgb,var(--gold) 16%,transparent)}
 .rc small{font-size:.85em;color:var(--mute)}
@@ -832,7 +836,7 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
 /* Chumash and Chok */
 .smvtools .pbtn{min-height:38px;font-size:14px}
 .pact button{border:0;border-radius:999px;background:var(--tint);color:var(--ins);font-family:var(--f-app);font-weight:600;font-size:12.5px;padding:4px 12px}
-.pact .rbtn[aria-expanded="true"]{background:var(--deep);color:var(--on-pri)}
+.pact .rbtn[aria-expanded="true"],.pact .obtn[aria-expanded="true"]{background:var(--deep);color:var(--on-pri)}
 /* reminders */
 .remlist{background:var(--card);border-radius:20px;box-shadow:var(--sh1);padding:0 14px}
 .remlist:empty{display:none}
@@ -1001,6 +1005,12 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
 #libread .whole summary{font:700 13.5px var(--f-ui);color:var(--ins);cursor:pointer}
 #libread .lrsrc{font:500 12px/1.7 var(--f-ui);color:var(--mute);margin-top:16px;padding-top:10px;border-top:1px dotted var(--rule)}
 #libread .lrsrc summary{cursor:pointer;font-weight:600}
+#libread .lrpick{margin:0 0 12px;background:var(--card);box-shadow:var(--sh1);border-radius:12px;padding:10px 12px;font:500 12.5px/1.6 var(--f-ui);color:var(--mute)}
+#libread .lrpick summary{font:700 13.5px var(--f-ui);color:var(--ins);cursor:pointer}
+#libread .lrpick p{margin:6px 0 8px}
+#libread .lrpick .pk{display:flex;flex-wrap:wrap;gap:6px}
+#libread .lrpick .pk button{min-height:34px;padding:0 13px;border-radius:999px;background:var(--tint);font:600 13.5px var(--f-ui);color:var(--ins)}
+#libread .lrpick .pk button[aria-pressed="true"]{background:var(--deep);color:var(--on-pri)}
 #libread .dafwrap{position:relative;overflow-x:auto;overflow-y:hidden;direction:ltr;margin-inline:calc(-1 * var(--gut,16px));background:#fbf6e8;box-shadow:0 1px 0 var(--rule),0 -1px 0 var(--rule);color:#1b1b22;touch-action:pan-x pan-y;scrollbar-width:none}
 #libread .dafwrap::-webkit-scrollbar{display:none}
 #libread .dafwrap .sizer{position:relative;overflow:hidden}
@@ -1336,7 +1346,7 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
   <div class="frame"><div class="leaf">
   <div class="aboutbody">
     <h3>סידור וחומש בית אהרן וישראל</h3>
-    <p class="ab-sub">נוסח קרלין סטולין · גרסה <span data-ver>2.45</span> · ניתן בחינם</p>
+    <p class="ab-sub">נוסח קרלין סטולין · גרסה <span data-ver>2.46</span> · ניתן בחינם</p>
     <p class="ab-lead">הסידור, החומש, חוק לישראל, ספר תהילים ולוח השנה במקום אחד, בנוסח חסידות קארלין סטאלין.</p>
     <div class="abthanks">
       <h4>תודות</h4>
@@ -1568,24 +1578,24 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
 <!-- the original's question near sunset: the day that passed, or the day that entered (removed by mistake in fb7933d, restored 14.10) -->
 <div class="scrim" id="scrimAsk"></div>
 <div class="askbox" id="askbox" role="dialog" aria-modal="true"><p id="askText"></p><div class="askbtns" id="askBtns"></div></div>
-<script src="hebcal.js?v=mxc1fmxb"></script>
+<script src="hebcal.js?v=mxc34aip"></script>
 <div class="asbar hide" id="asBar"><button id="asSlow">לאט</button><span id="asSpeed"></span><button id="asFast">מהר</button><button id="asPause">עצירה</button><button id="asStop">ביטול</button></div>
 <button class="asfab hide" id="asFab" aria-label="גלילה אוטומטית" title="גלילה אוטומטית"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M6 11l6 6 6-6"/><path d="M6 20h12"/></svg></button>
-<script src="calcore.js?v=mxc1fmxb"></script>
-<script src="rt.js?v=mxc1fmxb"></script>
-<script src="orig.js?v=mxc1fmxb"></script>
-<script src="engine.js?v=mxc1fmxb"></script>
-<script src="commentary.js?v=mxc1fmxb"></script>
-<script src="sizes.js?v=mxc1fmxb"></script>
-<script src="app.js?v=mxc1fmxb"></script>
-<script src="luach.js?v=mxc1fmxb"></script>
-<script src="minyanim-data.js?v=mxc1fmxb"></script>
-<script src="minyanim.js?v=mxc1fmxb"></script>
-<script src="fullsearch.js?v=mxc1fmxb"></script>
-<script src="extras.js?v=mxc1fmxb"></script>
+<script src="calcore.js?v=mxc34aip"></script>
+<script src="rt.js?v=mxc34aip"></script>
+<script src="orig.js?v=mxc34aip"></script>
+<script src="engine.js?v=mxc34aip"></script>
+<script src="commentary.js?v=mxc34aip"></script>
+<script src="sizes.js?v=mxc34aip"></script>
+<script src="app.js?v=mxc34aip"></script>
+<script src="luach.js?v=mxc34aip"></script>
+<script src="minyanim-data.js?v=mxc34aip"></script>
+<script src="minyanim.js?v=mxc34aip"></script>
+<script src="fullsearch.js?v=mxc34aip"></script>
+<script src="extras.js?v=mxc34aip"></script>
 <script src="vendor/daf-renderer.js"></script>
-<script src="library.js?v=mxc1fmxb"></script>
-<script src="compass.js?v=mxc1fmxb"></script>
-<script src="guide.js?v=mxc1fmxb"></script>
+<script src="library.js?v=mxc34aip"></script>
+<script src="compass.js?v=mxc34aip"></script>
+<script src="guide.js?v=mxc34aip"></script>
 </body>
 </html>
