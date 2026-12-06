@@ -55,7 +55,7 @@
       $('#kitPacks').innerHTML = packs.length ? packs.map(p => `<label class="srw"><span>${esc(p.he)}<small>${esc(p.desc || '')} · <b>${fmtMB(p.zipBytes || p.bytes || 0)}</b></small></span><button class="sw" role="switch" data-pack="${p.id}" aria-checked="${pick ? pick.includes(p.id) : !!p.base}"></button></label>`).join('')
         : '<p class="hint">רשימת החבילות תופיע כשהספרייה תהיה זמינה.</p>';
       sumPacks();
-    }).catch(() => { $('#kitPacks').innerHTML = '<p class="hint">הספרייה עוד לא זמינה. אפשר להוריד ספרים אחר כך במגירה "שמור בטלפון".</p>'; });
+    }).catch(() => { $('#kitPacks').innerHTML = '<p class="hint">הספרייה עוד לא זמינה. אפשר להוריד ספרים אחר כך בכפתור "שמור בטלפון" שבספרייה.</p>'; });
     $('#kitWifi').setAttribute('aria-checked', String(!!store.get('libWifi', true)));
   }
   function sumPacks() {
@@ -63,7 +63,7 @@
     const bytes = L ? L.packs().filter(p => on.includes(p.id)).reduce((a, p) => a + (p.zipBytes || p.bytes || 0), 0) : 0;
     let free = 0; try { free = N && N.libPacks ? JSON.parse(N.libPacks()).free : 0; } catch (e) { }
     $('#kitPackSum').textContent = !N ? 'כאן, בדפדפן, הספרים נקראים ישר מהאינטרנט. ההורדה לטלפון קיימת באפליקציה לאנדרואיד.'
-      : on.length ? `יורד: ${fmtMB(bytes)}${free ? ' · פנוי בטלפון: ' + fmtMB(free) : ''}` : 'לא יורד כלום כרגע. אפשר להוריד בכל רגע מהמגירה "שמור בטלפון".';
+      : on.length ? `יורד: ${fmtMB(bytes)}${free ? ' · פנוי בטלפון: ' + fmtMB(free) : ''}` : 'לא יורד כלום כרגע. אפשר להוריד בכל רגע בכפתור "שמור בטלפון" שבספרייה.';
   }
   function startPacks() {   /* the downloads begin when the kit is done; nothing is fetched before the user says so */
     const L = window.SidurLib, on = [...document.querySelectorAll('#kitPacks [data-pack][aria-checked="true"]')].map(b => b.dataset.pack);

@@ -1,7 +1,8 @@
 /* library.js - the library: a bookcase of Tanakh, Talmud, Mishnah, Midrash, Halakhah, Chasidut, Musar and Kabbalah,
    each book from a known edition (Sefaria's export), with its licence shown in "about".
-   The bookcase is one rendered picture (shelves, drawers, a lectern with an open book); the volumes on its shelves,
-   their names and everything behind them are drawn here.
+   The entrance is a hall of eight walls, a wall for each field with its rendered plate; one turns in it by dragging,
+   and a wall opens into its bookcase. The wood, the leather and the plates are rendered pictures; the volumes, their
+   names and everything behind them are drawn here.
    Where the text comes from: a pack the user downloaded (on Android the shell keeps it under lib-local/), otherwise
    the same files online (LIB_REMOTE). The file format is the pipeline's contract (library/pipeline):
      catalog.json  books[] {id, ord, he, shelf, group[], kind base|commentary, on, pack, version{title,license,source}}
@@ -17,7 +18,6 @@
   const remoteOf = path => { if (L.base !== REMOTE) return L.base + path; const m = path.match(/^books\/([^/]+)\//), b = m && L.by[m[1]];
     const site = b ? (L.cat.hosts || HOST)[b.shelf] : /^search\//.test(path) ? 'sidur-lib-search' : null; return site ? 'https://bukchair.github.io/' + site + '/' + path : REMOTE + path; };
   const L = { cat: null, by: {}, comm: {}, packs: [], installed: {}, toc: {}, chunk: new Map(), base: REMOTE };
-  const RAD = 2752 / 1536;                       /* the render's height over its width */
   const short = s => String(s || '').replace(/^(משנה תורה, |שולחן ערוך, |תלמוד ירושלמי |משנה )/, '').replace(/^הלכות /, '');
 
   /* ---------------- getting the files: downloaded first, then online ---------------- */
@@ -57,14 +57,11 @@
   const have = b => !b.pack || packIn(b.pack) || !LOCAL;      /* in a browser everything reads online */
 
   /* ---------------- the sets on the shelves, from the catalog ---------------- */
-  const BAY = { R: [71.0, 91.8], C: [32.6, 67.7], L: [8.5, 29.3] };
-  const SIDE = [[22.9, 32.5], [33.3, 42.9], [43.5, 53.1], [53.6, 63.1], [63.6, 73.4]];
-  const BOOK_H = 8.2;
-  const DRAWERS = [
-    { t: 'מועדפים', x: [65.5, 91.5], y: [79.2, 86.5], k: 'fav' }, { t: 'לימוד היום', x: [37.0, 63.0], y: [79.2, 86.5], k: 'today' },
-    { t: 'אחרונים', x: [8.5, 34.5], y: [79.2, 86.5], k: 'recent' }, { t: 'סימניות', x: [65.5, 91.5], y: [87.5, 94.8], k: 'marks' },
-    { t: 'חיפוש', x: [37.0, 63.0], y: [87.5, 94.8], k: 'find' }, { t: 'שמור בטלפון', x: [8.5, 34.5], y: [87.5, 94.8], k: 'save' }];
-  const LECTERN = { x: [38.0, 63.0], y: [56.1, 62.4] };
+  /* the eight walls, in the order one meets them turning left, and the sets that stand in each */
+  const WALLS = [{ id: 'tanakh', name: 'תנ"ך', sets: ['tanakh'] }, { id: 'talmud', name: 'תלמוד', sets: ['bavli', 'minor', 'yeru'] }, { id: 'mishnah', name: 'משנה', sets: ['mishna'] }, { id: 'midrash', name: 'מדרש', sets: ['midrash'] },
+    { id: 'halakhah', name: 'הלכה', sets: ['shulchan', 'rambam', 'halacha'] }, { id: 'chasidut', name: 'חסידות', sets: ['chasidut'] }, { id: 'musar', name: 'מוסר', sets: ['musar'] }, { id: 'kabbalah', name: 'קבלה', sets: ['kabbalah'] }];
+  /* what one keeps at hand, under the hall */
+  const KEEP = [{ t: 'ממשיכים', k: 'lect' }, { t: 'לימוד היום', k: 'today' }, { t: 'מועדפים', k: 'fav' }, { t: 'אחרונים', k: 'recent' }, { t: 'סימניות', k: 'marks' }, { t: 'שמור בטלפון', k: 'save' }];
   let SETS = [];
   function buildSets() {
     /* a short introduction is not a volume of its own on the shelf (it is found by search and from its book) */
@@ -81,70 +78,73 @@
     const halacha = pick(b => b.shelf === 'halakhah' && !sa.includes(b) && !rambam.includes(b));
     const chas = pick(b => b.shelf === 'chasidut'); const ba = chas.findIndex(b => b.he === 'בית אהרן'); if (ba > 0) chas.unshift(chas.splice(ba, 1)[0]);
     SETS = [
-      { id: 'tanakh', name: 'תנ"ך', full: 'תנ"ך', sub: 'ניקוד וטעמים · מצודות ומפרשים', tex: 'navy', bay: 'C', y: [21.8, 32.5], vols: vols(tanakh) },
-      { id: 'chasidut', name: 'חסידות', full: 'ספרי חסידות', sub: 'בית אהרן בראש המדף', tex: 'black', bay: 'C', y: [36.5, 50.1], vols: vols(chas) },
-      { id: 'bavli', name: 'ש"ס בבלי', full: 'ש"ס בבלי', sub: 'עם רש"י ותוספות', tex: 'burgundy', bay: 'R', s: 0, vols: vols(bavli) },
-      { id: 'minor', name: 'מסכתות קטנות', full: 'מסכתות קטנות וספרי עזר', sub: 'אבות דרבי נתן, סופרים, שמחות ועוד', tex: 'green', bay: 'R', s: 1, vols: vols(minor) },
-      { id: 'yeru', name: 'ירושלמי', full: 'תלמוד ירושלמי', sub: 'עם פני משה', tex: 'green', bay: 'R', s: 2, vols: vols(pick(b => b.shelf === 'talmud' && b.group[0] === 'ירושלמי')) },
-      { id: 'mishna', name: 'משנה', full: 'משנה', sub: 'עם ברטנורא', tex: 'brown', bay: 'R', s: 3, vols: vols(pick(b => b.shelf === 'mishnah')) },
-      { id: 'midrash', name: 'מדרש', full: 'מדרש', sub: 'מדרש רבה, תנחומא ועוד', tex: 'brown', bay: 'R', s: 4, vols: vols(pick(b => b.shelf === 'midrash')) },
-      { id: 'shulchan', name: 'שולחן ערוך', full: 'שולחן ערוך וטור', sub: 'עם משנה ברורה ונושאי הכלים', tex: 'black', bay: 'L', s: 0, vols: vols(sa) },
-      { id: 'rambam', name: 'רמב"ם', full: 'משנה תורה לרמב"ם', sub: 'עם נושאי הכלים', tex: 'navy', bay: 'L', s: 1, vols: grouped(rambam, b => b.group[1] || 'משנה תורה') },
-      { id: 'halacha', name: 'הלכה', full: 'ספרי הלכה', sub: 'פוסקים ושו"ת', tex: 'green', bay: 'L', s: 2, vols: vols(halacha) },
-      { id: 'musar', name: 'מוסר', full: 'ספרי מוסר', sub: 'ראשונים ואחרונים', tex: 'plum', bay: 'L', s: 3, vols: vols(pick(b => b.shelf === 'musar')) },
-      { id: 'kabbalah', name: 'קבלה', full: 'זוהר וקבלה', sub: 'זוהר, תיקונים ועוד', tex: 'brown', bay: 'L', s: 4, vols: vols(pick(b => b.shelf === 'kabbalah')) },
+      { id: 'tanakh', name: 'תנ"ך', full: 'תנ"ך', sub: 'ניקוד וטעמים · מצודות ומפרשים', tex: 'navy', vols: vols(tanakh) },
+      { id: 'chasidut', name: 'חסידות', full: 'ספרי חסידות', sub: 'בית אהרן בראש המדף', tex: 'black', vols: vols(chas) },
+      { id: 'bavli', name: 'ש"ס בבלי', full: 'ש"ס בבלי', sub: 'עם רש"י ותוספות', tex: 'burgundy', vols: vols(bavli) },
+      { id: 'minor', name: 'מסכתות קטנות', full: 'מסכתות קטנות וספרי עזר', sub: 'אבות דרבי נתן, סופרים, שמחות ועוד', tex: 'green', vols: vols(minor) },
+      { id: 'yeru', name: 'ירושלמי', full: 'תלמוד ירושלמי', sub: 'עם פני משה', tex: 'green', vols: vols(pick(b => b.shelf === 'talmud' && b.group[0] === 'ירושלמי')) },
+      { id: 'mishna', name: 'משנה', full: 'משנה', sub: 'עם ברטנורא', tex: 'brown', vols: vols(pick(b => b.shelf === 'mishnah')) },
+      { id: 'midrash', name: 'מדרש', full: 'מדרש', sub: 'מדרש רבה, תנחומא ועוד', tex: 'brown', vols: vols(pick(b => b.shelf === 'midrash')) },
+      { id: 'shulchan', name: 'שולחן ערוך', full: 'שולחן ערוך וטור', sub: 'עם משנה ברורה ונושאי הכלים', tex: 'black', vols: vols(sa) },
+      { id: 'rambam', name: 'רמב"ם', full: 'משנה תורה לרמב"ם', sub: 'עם נושאי הכלים', tex: 'navy', vols: grouped(rambam, b => b.group[1] || 'משנה תורה') },
+      { id: 'halacha', name: 'הלכה', full: 'ספרי הלכה', sub: 'פוסקים ושו"ת', tex: 'green', vols: vols(halacha) },
+      { id: 'musar', name: 'מוסר', full: 'ספרי מוסר', sub: 'ראשונים ואחרונים', tex: 'plum', vols: vols(pick(b => b.shelf === 'musar')) },
+      { id: 'kabbalah', name: 'קבלה', full: 'זוהר וקבלה', sub: 'זוהר, תיקונים ועוד', tex: 'brown', vols: vols(pick(b => b.shelf === 'kabbalah')) },
     ];
   }
-  const rectOf = s => { const [x0, x1] = BAY[s.bay], [y0, y1] = s.y || SIDE[s.s]; return { x0, x1, y0, y1 }; };
   const bri = k => (0.93 + ((k * 37) % 5) * 0.025).toFixed(3);
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------------- the bookcase ---------------- */
-  let cur = null, book = null, drawerOpen = null;
-  function drawCase() {
-    const sc = $('#lbScene'); sc.querySelectorAll('.slot,.plq,.drawer,.lectbook').forEach(x => x.remove());
-    sc.insertAdjacentHTML('beforeend', SETS.map((s, i) => {
-      const r = rectOf(s), w = r.x1 - r.x0, h = r.y1 - r.y0, n = Math.max(1, Math.min(s.vols.length, 46)), sw = Math.min(w / n - .15, s.bay === 'C' ? 2.3 : 2.6);
-      const dim = v => v.books.every(b => !have(b));
-      const sp = s.vols.slice(0, n).map((v, k) => `<span class="sp${dim(v) ? ' off' : ''}" style="--b:${bri(k)};width:${sw}cqw;height:${BOOK_H * RAD}cqw"></span>`).join('');
-      return `<button class="slot t-${s.tex}" data-set="${i}" aria-label="${s.full}" style="right:${100 - r.x1}%;width:${w}%;top:${r.y0}%;height:${h}%"${s.vols.length ? '' : ' disabled'}>${sp}</button>`
-        + `<span class="plq" style="right:${100 - (r.x0 + r.x1) / 2}%;top:calc(${r.y1}% + .2cqw)">${s.name}</span>`;
-    }).join('') + DRAWERS.map((d, i) => `<button class="drawer" data-drawer="${i}" aria-label="${d.t}" style="right:${100 - d.x[1]}%;width:${d.x[1] - d.x[0]}%;top:${d.y[0]}%;height:${d.y[1] - d.y[0]}%"><span class="en">${d.t}</span></button>`).join('')
-      + `<button class="lectbook" data-lect="1" aria-label="ממשיכים מאיפה שעצרת" style="right:${100 - LECTERN.x[1]}%;width:${LECTERN.x[1] - LECTERN.x[0]}%;top:${LECTERN.y[0]}%;height:${LECTERN.y[1] - LECTERN.y[0]}%"><span class="en">ממשיכים</span></button>`);
+  /* ---------------- the hall: a room of eight walls seen from its middle ---------------- */
+  let cur = null, book = null, drawerOpen = null, area = null;
+  const HINT = 'גוררים לצדדים כדי להסתובב';
+  const H = { a: 0, zoom: 0, at: 0, P: 400, s: .6, tz: 300 };
+  const setsOf = w => w.sets.map(id => SETS.find(s => s.id === id)).filter(s => s && s.vols.length);
+  const volsOf = w => setsOf(w).reduce((n, s) => n + s.vols.length, 0);
+  const num = n => n.toLocaleString('he');
+  /* every book of a wall: the books on its shelves and the commentaries printed around them */
+  const tally = w => { let base = 0, comm = 0; for (const b of L.cat.books) if (b.shelf === w.id) b.kind === 'commentary' ? comm++ : base++; return { base, comm, all: base + comm }; };
+  const detail = t => t.comm ? `${num(t.base)} ספרים · ${num(t.comm)} מפרשים` : `${num(t.base)} ספרים`;
+  const commOf = s => s.vols.reduce((n, v) => n + v.books.reduce((m, b) => m + (L.comm[b.id] || []).length, 0), 0);
+  function drawHall() {
+    const st = $('#lbStage'); st.querySelectorAll('.wall').forEach(x => x.remove());
+    st.insertAdjacentHTML('beforeend', WALLS.map((w, i) => {
+      const ss = setsOf(w), t = tally(w), tex = (ss[0] || {}).tex || 'brown';
+      const deco = Array.from({ length: 13 }, (_, k) => `<i style="--b:${bri(k + i)};height:${68 + (k * 37 + i * 11) % 30}%"></i>`).join('');
+      return `<div class="wall t-${tex}" style="transform:rotateY(${i * 45}deg) translateZ(-603px)"><h2>${w.name}</h2><div class="n">${t.all ? `<b>${num(t.all)} ספרים</b>${t.comm ? `<span>${detail(t)}</span>` : ''}` : 'בקרוב'}</div>`
+        + `<div class="frame"><img src="img/lib-${w.id}.webp" alt="" draggable="false"></div><div class="wplq">${esc(ss.length > 1 ? ss.map(s => s.name).join(' · ') : (ss[0] || {}).sub || w.name)}</div><div class="deco">${deco}</div></div>`;
+    }).join(''));
+    $('#lbDots').innerHTML = WALLS.map(() => '<i></i>').join('');
+    $('#lbChips').innerHTML = KEEP.map(d => `<button data-keep="${d.k}">${d.t}</button>`).join('');
   }
-  /* the scene keeps the render's proportions and takes the whole height it can */
-  function fit() {
-    const bc = $('#lbCase'), W = bc.clientWidth, H = bc.clientHeight, w = Math.min(W, H / RAD);
-    const sc = $('#lbScene'); sc.style.width = w + 'px'; sc.style.left = (W - w) / 2 + 'px';
-    return { W, H, w, off: (W - w) / 2 };
+  /* the lens follows the screen: a phone sees one wall and the edges of its neighbours, a wide window sees more of the room */
+  function sizeHall() {
+    /* the wall in front is shown whole: as tall as the room allows, and on a phone no wider than five sixths of the screen, so the neighbours show.
+       The lens is long on a wide window (one stands back and sees three walls and the corners of two more) and short on a phone */
+    const bc = $('#lbCase'), w = bc.clientWidth, h = bc.clientHeight;
+    H.s = Math.max(.3, Math.min(h / 1080, w * .84 / 500)); H.P = Math.max(240, Math.min(h * 1.2, w * 1.02)); H.tz = H.P + 603 - H.P / H.s;
+    $('#lbHall').style.perspective = H.P + 'px';
   }
-  function camera(s) {
-    const f = fit(), SH = f.w * RAD, r = rectOf(s);
-    const w = (r.x1 - r.x0) / 100 * f.w, h = (r.y1 - r.y0) / 100 * SH, k = Math.min((f.W - 8) / w, (f.H * .5) / h);
-    const cx = f.off + (r.x0 + r.x1) / 2 / 100 * f.w, cy = (r.y0 + r.y1) / 2 / 100 * SH;
-    return { k, tx: f.W / 2 - cx * k, ty: f.H * .46 - cy * k, box: { left: f.W / 2 - w * k / 2, top: f.H * .46 - h * k / 2, width: w * k, height: h * k }, ox: f.off };
+  function paint(anim, slow) {
+    const st = $('#lbStage'); st.style.transition = anim && !reduce() ? `transform ${slow ? 1.3 : .55}s cubic-bezier(.2,.8,.2,1)` : 'none';
+    st.style.transform = `translateZ(${H.tz + H.zoom}px) rotateY(${-H.a}deg)`;
+    H.at = ((Math.round(H.a / 45) % 8) + 8) % 8; [...$('#lbDots').children].forEach((d, i) => d.classList.toggle('on', i === H.at));
+    $('#lbGo').textContent = 'כניסה אל ' + WALLS[H.at].name; $('#lbGo').disabled = !volsOf(WALLS[H.at]);
   }
+  const turn = d => { H.a = Math.round(H.a / 45) * 45 + d * 45; paint(true); };
   const head = (t, c) => { $('#lbT').textContent = t; $('#lbC').textContent = c || ''; };
-  function openShelf(i) {
-    const s = SETS[i], c = camera(s), sc = $('#lbScene'); cur = { i, s, c };
-    sc.style.transformOrigin = `${-c.ox}px 0`; sc.style.transform = `translate(${c.tx - c.ox + c.ox * c.k}px,${c.ty}px) scale(${c.k})`;
-    sc.classList.add('zoomed'); head(s.full, 'ספרייה › ' + s.name);
-    setTimeout(() => {
-      if (!cur || cur.s !== s) return;
-      sc.querySelector(`.slot[data-set="${i}"]`).classList.add('away');
-      const sv = $('#lbSv'); Object.assign(sv.style, { left: c.box.left + 'px', top: c.box.top + 'px', width: c.box.width + 'px', height: c.box.height + 'px' });
-      const H = c.box.height, sh = Math.min(96, BOOK_H / (rectOf(s).y1 - rectOf(s).y0) * 100);
-      $('#lbRow').className = 'svrow t-' + s.tex;
-      $('#lbRow').innerHTML = s.vols.map((v, k) => `<button class="bigsp${v.books.every(b => !have(b)) ? ' off' : ''}" data-vol="${k}" style="--i:${Math.min(k, 30)};--b:${bri(k)};--w:54px;--sh:${sh}%;--fs:${Math.min(23, Math.max(13, H * sh / 100 * .5 / Math.max(3, v.name.length) * 1.2))}px" aria-label="${esc(v.name)}"><span class="nm">${esc(v.name)}</span><span class="no">${CalCore.heNum(k + 1)}</span></button>`).join('');
-      sv.hidden = false; $('#lbRow').scrollLeft = 0;
-      $('#lbHd').innerHTML = `<span class="p">${esc(s.full)}</span><small>${esc(s.sub)} · ${s.vols.length} כרכים</small>`; $('#lbHd').classList.add('on'); $('#lbFt').classList.add('on');
-    }, reduce() ? 0 : 760);
+  /* walking up to a wall: the room comes closer, and the wall opens into its bookcase */
+  function enterArea() {
+    const w = WALLS[H.at], ss = setsOf(w); if (!ss.length || area) return;
+    H.a = Math.round(H.a / 45) * 45; H.zoom = 420; paint(true); store.set('libwall', H.at); area = w;
+    $('#lbHero').src = `img/lib-${w.id}.webp`; $('#lbAT').textContent = w.name; { const t = tally(w); $('#lbAN').textContent = t.comm ? `${num(t.all)} ספרים: ${detail(t)}` : detail(t); }
+    $('#lbRows').innerHTML = ss.map(s => `<div class="h3"><span>${esc(s.full)}</span><small>${esc(s.sub)}<br>${num(s.vols.length)} ${s.vols.some(v => v.books.length > 1) ? 'כרכים' : 'ספרים'}${commOf(s) ? ' · ' + num(commOf(s)) + ' מפרשים' : ''}</small></div><div class="case t-${s.tex}"><div class="svrow" data-set="${SETS.indexOf(s)}">`
+      + s.vols.map((v, k) => `<button class="bigsp${v.books.every(b => !have(b)) ? ' off' : ''}" data-vol="${k}" style="--i:${Math.min(k, 30)};--b:${bri(k)};--fs:${Math.min(23, Math.max(13, 96 / Math.max(3, v.name.length)))}px" aria-label="${esc(v.name)}"><span class="nm">${esc(v.name)}</span><span class="no">${CalCore.heNum(k + 1)}</span></button>`).join('')
+      + '</div></div>').join('');
+    head(w.name, 'ספרייה › ' + w.name); $('#lbArea').scrollTop = 0;
+    setTimeout(() => { if (area === w) { $('#lbArea').classList.add('on'); $('#lbBar').classList.add('away'); } }, reduce() ? 0 : 280);
   }
-  function closeShelf() {
-    const sc = $('#lbScene'); $('#lbSv').hidden = true; $('#lbHd').classList.remove('on'); $('#lbFt').classList.remove('on');
-    sc.querySelectorAll('.slot.away').forEach(x => x.classList.remove('away'));
-    sc.style.transform = ''; sc.classList.remove('zoomed'); cur = null; head('ספרייה', 'לחצו על מדף');
-  }
+  function leaveArea() { area = null; cur = null; $('#lbArea').classList.remove('on'); $('#lbBar').classList.remove('away'); H.zoom = 0; paint(true); head('ספרייה', HINT); }
   /* a volume comes out of the case and opens: its title page and its contents */
   async function openVol(v, fromEl, texName) {
     const bc = $('#lbCase'), W = bc.clientWidth, H = bc.clientHeight, b0 = bc.getBoundingClientRect(), a = fromEl.getBoundingClientRect();
@@ -162,7 +162,7 @@
     const box = $('#lbToc'); if (!box) return;
     if (v.books.length > 1) { box.innerHTML = '<div class="toc2">הספרים בכרך</div><ul class="lst2">' + v.books.map(b => `<li data-book="${b.id}"><span>${esc(short(b.he))}</span><small>${have(b) ? '›' : '⇣'}</small></li>`).join('') + '</ul>'; return; }
     const b = v.books[0];
-    if (!have(b)) box.innerHTML = `<p class="lbnote">הספר הזה עוד לא הורד לטלפון. אפשר לקרוא אותו עכשיו באינטרנט, או להוריד את החבילה "${esc((L.packs.find(p => p.id === b.pack) || {}).he || '')}" במגירת "שמור בטלפון".</p>`;
+    if (!have(b)) box.innerHTML = `<p class="lbnote">הספר הזה עוד לא הורד לטלפון. אפשר לקרוא אותו עכשיו באינטרנט, או להוריד את החבילה "${esc((L.packs.find(p => p.id === b.pack) || {}).he || '')}" בכפתור "שמור בטלפון" שבספרייה.</p>`;
     try {
       const t = await toc(b.id), secs = t.sections, grid = secs.length > 6 && secs.every(x => x.label.length <= 4 && !(x.path || []).length);
       const at = (store.get('libpos', {})[b.id] || {}).k;
@@ -177,7 +177,7 @@
     if (!book) return; const { el, from } = book; book = null; $('#lbDim').classList.remove('on'); el.classList.remove('opened');
     const to = { left: parseFloat(el.style.left), top: parseFloat(el.style.top), width: parseFloat(el.style.width), height: parseFloat(el.style.height) };
     const done = () => { el.remove(); document.querySelectorAll('.bigsp.pull').forEach(x => x.classList.remove('pull')); };
-    if (cur) head(cur.s.full, 'ספרייה › ' + cur.s.name); else head('ספרייה', 'לחצו על מדף');
+    if (area) head(area.name, 'ספרייה › ' + area.name); else head('ספרייה', HINT);
     if (instant || reduce()) return done();
     setTimeout(() => el.animate([{ transform: 'none', transformOrigin: '0 0' }, { transform: `translate(${from.left - to.left}px,${from.top - to.top}px) scale(${from.width / to.width},${from.height / to.height})`, transformOrigin: '0 0', opacity: .4 }], { duration: 520, easing: 'cubic-bezier(.5,0,.7,.4)', fill: 'forwards' }).onfinish = done, 650);
   }
@@ -187,16 +187,16 @@
     $('#lbDim').classList.add('on'); setTimeout(() => $('#lbTray').classList.add('on'), reduce() ? 0 : 140); head(title, 'ספרייה › ' + title);
     if (el) el.classList.add('pulled'); drawerOpen = el || true;
   }
-  function closeTray() { $('#lbTray').classList.remove('on'); $('#lbDim').classList.remove('on'); if (drawerOpen && drawerOpen.classList) drawerOpen.classList.remove('pulled'); drawerOpen = null; head('ספרייה', 'לחצו על מדף'); }
+  function closeTray() { $('#lbTray').classList.remove('on'); $('#lbDim').classList.remove('on'); if (drawerOpen && drawerOpen.classList) drawerOpen.classList.remove('pulled'); drawerOpen = null; head('ספרייה', HINT); }
   const placeName = (id, k, label) => { const b = L.by[id]; return b ? short(b.he) + (label ? ' ' + label : '') : id; };
-  function openDrawer(i, el) {
-    const d = DRAWERS[i];
-    if (d.k === 'find') return go('#find');
-    if (d.k === 'save') return openSave();
-    if (d.k === 'fav') return tray(d.t, store.get('libfav', []).map((f, j) => ({ a: placeName(f.id, f.k, f.label), b: f.at || '', attr: `data-open="${f.id}" data-k="${f.k}"` })), el);
-    if (d.k === 'recent') return tray(d.t, store.get('librecent', []).map(f => ({ a: placeName(f.id, f.k, f.label), b: ago(f.t), attr: `data-open="${f.id}" data-k="${f.k}"` })), el);
-    if (d.k === 'marks') return tray(d.t, store.get('libmarks', []).map(f => ({ a: placeName(f.id, f.k, f.label) + (f.snip ? ' · ' + f.snip : ''), b: f.note || 'סימניה', attr: `data-open="${f.id}" data-k="${f.k}" data-seg="${f.seg}"` })), el);
-    if (d.k === 'today') return tray(d.t, today(), el);
+  function openKeep(k, el) {
+    const t = KEEP.find(d => d.k === k).t;
+    if (k === 'save') return openSave();
+    if (k === 'lect') return tray('ממשיכים מאיפה שעצרת', store.get('librecent', []).slice(0, 4).map(f => ({ a: placeName(f.id, f.k, f.label), b: ago(f.t), attr: `data-open="${f.id}" data-k="${f.k}"` })), el);
+    if (k === 'fav') return tray(t, store.get('libfav', []).map(f => ({ a: placeName(f.id, f.k, f.label), b: f.at || '', attr: `data-open="${f.id}" data-k="${f.k}"` })), el);
+    if (k === 'recent') return tray(t, store.get('librecent', []).map(f => ({ a: placeName(f.id, f.k, f.label), b: ago(f.t), attr: `data-open="${f.id}" data-k="${f.k}"` })), el);
+    if (k === 'marks') return tray(t, store.get('libmarks', []).map(f => ({ a: placeName(f.id, f.k, f.label) + (f.snip ? ' · ' + f.snip : ''), b: f.note || 'סימניה', attr: `data-open="${f.id}" data-k="${f.k}" data-seg="${f.seg}"` })), el);
+    if (k === 'today') return tray(t, today(), el);
   }
   function today() {
     const rows = [], info = typeof dayInfo === 'function' ? dayInfo(sync(NOW())) : null;
@@ -207,7 +207,6 @@
   }
   const splitDaf = s => { const m = String(s).match(/^(.*\S)\s+(\S+)$/); return m ? [m[1], m[2]] : [s, '']; };
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'עכשיו' : m < 60 ? `לפני ${m} דקות` : m < 1440 ? `לפני ${Math.round(m / 60)} שעות` : `לפני ${Math.round(m / 1440)} ימים`; };
-  function openLectern(el) { tray('על הסטנדר', store.get('librecent', []).slice(0, 4).map(f => ({ a: placeName(f.id, f.k, f.label), b: ago(f.t), attr: `data-open="${f.id}" data-k="${f.k}"` })), el); }
 
   /* ---------------- the reader ---------------- */
   const R = { id: null, k: 0, t: null, mode: store.get('libmode', 'daf'), open: {}, hl: null };
@@ -378,13 +377,24 @@
 
   /* ---------------- events ---------------- */
   function wire() {
-    $('#lbScene').addEventListener('click', e => {
-      if (cur || book || drawerOpen) return;
-      if (e.target.closest('[data-lect]')) return openLectern(e.target.closest('[data-lect]'));
-      const dr = e.target.closest('[data-drawer]'); if (dr) return openDrawer(+dr.dataset.drawer, dr);
-      const sl = e.target.closest('.slot'); if (sl && !sl.disabled) openShelf(+sl.dataset.set);
-    });
-    $('#lbRow').onclick = e => { const b = e.target.closest('[data-vol]'); if (!b || book) return; b.classList.add('pull'); setTimeout(() => openVol(cur.s.vols[+b.dataset.vol], b, cur.s.tex), reduce() ? 0 : 230); };
+    /* dragging turns the room; a short tap walks up to the wall in front, a tap at the side turns one wall */
+    const hall = $('#lbHall'); let drag = null;
+    hall.addEventListener('pointerdown', e => { if (area || book || drawerOpen) return; drag = { x: e.clientX, a: H.a, moved: 0, lx: e.clientX, v: 0 }; try { hall.setPointerCapture(e.pointerId); } catch (err) { } });
+    hall.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); drag.v = e.clientX - drag.lx; drag.lx = e.clientX; if (drag.moved > 6) { H.a = drag.a + dx * (45 / Math.max(150, 560 * H.s)); paint(false); } });
+    hall.addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null;
+      if (d.moved <= 6) { const r = hall.getBoundingClientRect(), x = (e.clientX - r.left) / r.width; return x < .16 ? turn(1) : x > .84 ? turn(-1) : enterArea(); }
+      const dx = e.clientX - d.x, from = Math.round(d.a / 45) * 45; let to = Math.round((H.a + d.v * .5) / 45) * 45;
+      if (to === from && Math.abs(dx) > 36) to = from + Math.sign(dx) * 45;
+      H.a = to; paint(true); });
+    /* a mouse wheel or two fingers on a trackpad turn one wall at a time */
+    let wheelAt = 0;
+    hall.addEventListener('wheel', e => { if (area || book || drawerOpen) return; e.preventDefault(); const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(d) < 8 || Date.now() - wheelAt < 420) return; wheelAt = Date.now(); turn(d > 0 ? 1 : -1); }, { passive: false });
+    hall.addEventListener('pointercancel', () => { if (drag) { drag = null; H.a = Math.round(H.a / 45) * 45; paint(true); } });
+    $('#lbNext').onclick = () => turn(1); $('#lbPrev').onclick = () => turn(-1); $('#lbGo').onclick = enterArea;
+    $('#lbChips').onclick = e => { const b = e.target.closest('[data-keep]'); if (b && !drawerOpen) openKeep(b.dataset.keep, b); };
+    document.addEventListener('keydown', e => { if (curView !== 'library' || area || book || drawerOpen || e.target.closest('input,textarea')) return; if (e.key === 'ArrowLeft') turn(1); else if (e.key === 'ArrowRight') turn(-1); });
+    $('#lbRows').onclick = e => { const b = e.target.closest('[data-vol]'); if (!b || book) return; const s = SETS[+b.closest('[data-set]').dataset.set]; cur = { s }; b.classList.add('pull'); setTimeout(() => openVol(s.vols[+b.dataset.vol], b, s.tex), reduce() ? 0 : 230); };
     $('#lbCase').addEventListener('click', e => {
       const x = e.target.closest('[data-book]'); if (x && book) { const k = x.dataset.k; if (k === undefined) { const bk = L.by[x.dataset.book]; book.v = { name: short(bk.he), books: [bk] }; return drawContents(book.v); } return openBook(x.dataset.book, +k); }
     });
@@ -396,7 +406,7 @@
       closeTray(); openBook(o.dataset.open, o.dataset.k !== undefined ? +o.dataset.k : null, { label: o.dataset.label, seg: o.dataset.seg !== undefined ? +o.dataset.seg : null });
     });
     $('#lbFind').onclick = () => go('#find');
-    $('#lbBack').onclick = () => { if (drawerOpen) return closeTray(); if (book) return closeVol(); if (cur) return closeShelf(); history.back(); };
+    $('#lbBack').onclick = () => { if (drawerOpen) return closeTray(); if (book) return closeVol(); if (area) return leaveArea(); history.back(); };
     $('#lrPrev').onclick = () => step(-1); $('#lrNext').onclick = () => step(1); swipe($('#lrBody'));
     $('#lrModes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; R.mode = b.dataset.mode; store.set('libmode', R.mode); drawReader(); };
     $('#lrBody').addEventListener('click', e => {
@@ -412,9 +422,9 @@
       const p = L.packs.find(x => x.id === (g.dataset.get || g.dataset.cancel || g.dataset.del));
       if (g.dataset.get) getPack(p); if (g.dataset.cancel) partsOf(p).forEach(x => N.libCancel(x)); if (g.dataset.del) partsOf(p).forEach(x => N.libDelete(x)); setTimeout(drawSave, 300); };
     $('#lsWifi').onclick = () => { store.set('libWifi', !store.get('libWifi', true)); drawSave(); };
-    window.addEventListener('resize', () => { if (curView === 'library' && !cur) fit(); if (curView === 'libread') fitDaf(); });
+    window.addEventListener('resize', () => { if (curView === 'library') { sizeHall(); paint(false); } if (curView === 'libread') fitDaf(); });
     /* the shell tells us when a pack has landed */
-    window.SidurLibChanged = () => { refreshInstalled(); if (curView === 'library') drawCase(); if (curView === 'libsave') drawSave(); };
+    window.SidurLibChanged = () => { refreshInstalled(); if (curView === 'library' && !area) { drawHall(); paint(false); } if (curView === 'libsave') drawSave(); };
   }
   /* a page turns over on its spine: forward the page lifts from the left and goes over to the right, as in a Hebrew
      book; back it comes over from the right. The browser photographs the page before and after (View Transitions). */
@@ -441,9 +451,12 @@
     if (fromBack) show('library'); else if (curView !== 'library') nav('library', { depth: depth() });
     if (!wired) { wired = true; wire(); }
     try { await load(); } catch (e) { head('ספרייה', 'הספרייה עוד לא זמינה'); return; }
-    if (fromBack && (book || cur)) { if (book) head(book.v.name, (cur ? cur.s.name + ' › ' : '') + book.v.name); return; }
-    buildSets(); fit(); drawCase();
-    if (book) closeVol(true); if (drawerOpen) closeTray(); if (cur) closeShelf();
+    if (fromBack && (book || area)) { if (book) head(book.v.name, (cur ? cur.s.name + ' › ' : '') + book.v.name); return; }
+    buildSets(); drawHall(); sizeHall();
+    if (book) closeVol(true); if (drawerOpen) closeTray(); if (area) leaveArea();
+    /* the room comes round to the wall one stood at last */
+    const at = Math.min(7, Math.max(0, store.get('libwall', 0) | 0)); head('ספרייה', `${num(L.cat.books.length)} ספרים · ${HINT}`); H.zoom = 0; H.a = at * 45 - 45; paint(false);
+    requestAnimationFrame(() => requestAnimationFrame(() => { H.a = at * 45; paint(true, true); }));
   }
-  window.SidurLib = { open, openBook, openSave, search, snippet, load, packs: () => L.packs, getPack, cat: () => L.cat, back: () => { if (curView === 'library' && (drawerOpen || book || cur)) { $('#lbBack').click(); return true; } return false; }, reader: () => curView === 'libread' && drawReader() };
+  window.SidurLib = { open, openBook, openSave, search, snippet, load, packs: () => L.packs, getPack, cat: () => L.cat, back: () => { if (curView === 'library' && (drawerOpen || book || area)) { $('#lbBack').click(); return true; } return false; }, reader: () => curView === 'libread' && drawReader() };
 })();

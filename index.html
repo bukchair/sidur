@@ -869,42 +869,61 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
 .askbox{border:0;border-radius:22px;background:var(--card);box-shadow:var(--sh2)}
 .askbtns button{border:0;border-radius:14px;background:var(--tint);font-weight:600}
 .askbtns button.main{background:var(--shine)}
-/* ---------- the bookcase: a rendered cabinet (Gemini), the real volumes drawn on its measured shelves ---------- */
+/* ---------- the library: a hall of eight walls and its bookcases; wood, leather and plates are rendered (Gemini), the volumes are drawn ---------- */
 #library #lbCase{--foil:#ecca7a;--brass1:#ecd496;--brass2:#a8823a;flex:1;position:relative;overflow:hidden;background:#1a1009;color:var(--foil);isolation:isolate}
-#library .scene{position:absolute;top:0;aspect-ratio:1536/2752;background:url(img/bookcase.webp) center/100% 100% no-repeat;
-  transform-origin:0 0;transition:transform .8s cubic-bezier(.65,0,.3,1);container-type:inline-size}
-#library .scene::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(26,16,9,.92) 0,rgba(26,16,9,.55) 7%,rgba(26,16,9,0) 15%),radial-gradient(120% 70% at 50% 45%,transparent 55%,rgba(10,6,3,.55))}
-#library .scene .glint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;opacity:0;
-  background:linear-gradient(115deg,transparent 35%,rgba(255,236,170,.9) 50%,transparent 65%) -150% 0/250% 100% no-repeat;animation:glint 2.6s ease .6s 1 both}
-@keyframes glint{0%{opacity:0;background-position:-150% 0}15%{opacity:1}100%{opacity:0;background-position:250% 0}}
-#library .slot{position:absolute;display:flex;align-items:flex-end;gap:.12cqw;padding:0 .5cqw;cursor:pointer;border:0;background:none}
-#library .slot:focus-visible{outline:2px solid var(--foil);outline-offset:1px}
-#library .slot .sp{flex:none;border-radius:.3cqw .3cqw 0 0;background:var(--tex) center/100% 100%;filter:brightness(var(--b,1));box-shadow:.25cqw 0 .5cqw rgba(0,0,0,.55),inset 0 0 0 .1cqw rgba(0,0,0,.35);transition:opacity .35s}
-#library .slot.away .sp{opacity:0}
-#library .plq{position:absolute;transform:translate(50%,0);white-space:nowrap;pointer-events:none;z-index:2;
-  background:linear-gradient(180deg,var(--brass1),var(--brass2));color:#2b1c06;font:800 3cqw/1.25 var(--f-ui);padding:.15cqw 1.3cqw;border-radius:.5cqw;box-shadow:0 .3cqw .6cqw rgba(0,0,0,.6);transition:opacity .3s}
-#library .scene.zoomed .plq{opacity:0}
+/* the hall: eight walls round the one who stands in the middle (the stage turns, the lens stays) */
+#library .hall{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:#0a0604;cursor:grab}
+#library .stage{position:absolute;left:50%;top:45%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+#library .wall{position:absolute;width:500px;height:900px;left:-250px;top:-450px;backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;padding:92px 54px 0;background:url(img/lib-wall.webp) center/100% 100%;color:#f3ead2}
+#library .wall h2{margin:0;font:900 60px/1 var(--f-serif);text-shadow:0 3px 14px #000}
+#library .wall .n{font:500 15px/1.35 var(--f-ui);color:var(--foil);margin:6px 0 12px;text-align:center}
+#library .wall .n b{display:block;font-size:19px;font-weight:800}
+#library .wall .n span{display:block;opacity:.85}
+#library .wall .frame{width:100%;height:292px;flex:none;border:3px solid #b99a4f;outline:1px solid #5c4720;outline-offset:5px;box-shadow:0 18px 40px rgba(0,0,0,.7),inset 0 0 40px rgba(0,0,0,.6);overflow:hidden;background:#000}
+#library .wall .frame img{width:100%;height:100%;object-fit:cover;object-position:88% 50%;display:block;pointer-events:none}
+#library .wplq{margin-top:22px;max-width:100%;padding:6px 18px;text-align:center;font:800 16px/1.3 var(--f-ui);color:#2b1c06;background:linear-gradient(180deg,var(--brass1),var(--brass2));border-radius:4px;box-shadow:0 3px 8px rgba(0,0,0,.6)}
+#library .deco{width:100%;height:150px;flex:none;margin-top:22px;padding:0 7% 19px;display:flex;align-items:flex-end;gap:2px;background:url(img/lib-shelf.webp) center/100% 100%}
+#library .deco i{flex:1;border-radius:2px 2px 0 0;background:var(--tex) center/100% 100%;filter:brightness(var(--b,1));box-shadow:2px 0 4px rgba(0,0,0,.55)}
+#library .floor,#library .ceil{position:absolute;width:1300px;height:1300px;left:-650px;top:-650px;border-radius:50%}
+#library .floor{transform:translateY(450px) rotateX(90deg);background:radial-gradient(circle closest-side,rgba(10,6,3,.2) 0,rgba(10,6,3,.45) 62%,#0a0604 80%),url(img/lib-floor.webp) center/1010px 1010px no-repeat,#0a0604}
+#library .ceil{transform:translateY(-450px) rotateX(90deg);background:radial-gradient(circle,rgba(255,214,140,.5) 0 4%,rgba(120,84,34,.32) 12%,#0a0604 40%)}
+#library .shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(8,5,3,.82) 100%)}
+#library .hbar{position:absolute;inset-inline:0;bottom:0;z-index:3;padding:30px 14px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;justify-items:center;background:linear-gradient(180deg,transparent,rgba(10,6,3,.95) 36%);transition:opacity .3s}
+#library .hbar.away{opacity:0;pointer-events:none}
+#library .hbar .dots{display:flex;gap:7px}
+#library .hbar .dots i{width:7px;height:7px;border-radius:50%;background:rgba(236,202,122,.3)}
+#library .hbar .dots i.on{background:var(--foil)}
+#library .chips{display:flex;gap:8px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+#library .chips::-webkit-scrollbar{display:none}
+#library .chips button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(236,202,122,.4);background:rgba(10,6,3,.6);color:#f1e3c2;font:600 13.5px var(--f-ui);cursor:pointer}
+#library .chips button.pulled{background:rgba(255,226,170,.16)}
+#library .hnav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:10px;width:100%;max-width:460px}
+#library .hnav .ar{height:48px;text-align:center;border-radius:14px;border:1px solid rgba(236,202,122,.4);background:rgba(10,6,3,.6);color:var(--foil);font-size:22px;cursor:pointer}
+#library .hnav .enter{height:48px;text-align:center;border:0;border-radius:14px;background:linear-gradient(180deg,var(--brass1),var(--brass2));color:#2b1c06;font:800 16px var(--f-ui);cursor:pointer}
+#library .hnav .enter[disabled]{opacity:.45}
+#library .hbar button:focus-visible{outline:2px solid var(--foil);outline-offset:2px}
+/* inside a wall: its plate above, and under it the bookcase, a shelf for each set */
+#library .area{position:absolute;inset:0;z-index:4;overflow-y:auto;background:#150d07;color:#f3ead2;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+#library .area.on{opacity:1;visibility:visible}
+#library .area .hero{position:relative;height:210px;overflow:hidden}
+#library .area .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:80% 50%}
+#library .area .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,13,7,.3),transparent 40%,#150d07 97%)}
+#library .area .hero .t{position:absolute;z-index:1;inset-inline:18px;bottom:6px}
+#library .area .hero .t b{display:block;font:900 38px/1 var(--f-serif);text-shadow:0 2px 12px #000}
+#library .area .hero .t i{font:500 13px var(--f-ui);font-style:normal;color:var(--foil)}
+#library .area .h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 16px 8px;font:800 18px var(--f-serif)}
+#library .area .h3 small{font:500 12px var(--f-ui);color:var(--foil);text-align:end}
+#library .area .case{height:216px;margin:0 6px 4px;padding:0 5.2%;background:url(img/lib-shelf.webp) center/100% 100%}
+#library .area .anote{margin:10px 16px 0;font:500 12px var(--f-ui);color:#bfae8a;text-align:center}
+#library .svrow{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;scrollbar-width:none;height:87%;padding:0 4px;scroll-snap-type:x proximity}
+#library .svrow::-webkit-scrollbar{display:none}
 #library .dim{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(10,6,3,.35),rgba(10,6,3,.82));opacity:0;pointer-events:none;transition:opacity .5s;z-index:5}
 #library .dim.on{opacity:1;pointer-events:auto}
-/* a shelf up close: the same photo, the volumes now full size and scrolling sideways */
-#library .shelfview{position:absolute;z-index:4;display:flex;flex-direction:column;justify-content:flex-end}
-#library .shelfview[hidden]{display:none}
-#library .shelfview .svrow{display:flex;gap:3px;align-items:flex-end;overflow-x:auto;scrollbar-width:none;padding:0 10px;height:100%;scroll-snap-type:x proximity}
-#library .shelfview .svrow::-webkit-scrollbar{display:none}
-#library .shelfview .svrow::after{content:"";flex:none;width:4px}
-#library .bigsp{flex:none;width:var(--w,50px);height:var(--sh,88%);border:0;border-radius:3px 3px 0 0;position:relative;cursor:pointer;scroll-snap-align:center;background:var(--tex) center/100% 100%;filter:brightness(var(--b,1));box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),3px 0 7px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(10px);animation:rise .45s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * 28ms)}
+#library .bigsp{flex:none;width:var(--w,54px);height:var(--sh,84%);border:0;border-radius:3px 3px 0 0;position:relative;cursor:pointer;scroll-snap-align:center;background:var(--tex) center/100% 100%;filter:brightness(var(--b,1));box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),3px 0 7px rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(10px);animation:rise .45s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * 28ms)}
 @keyframes rise{to{opacity:1;transform:none}}
 #library .bigsp .nm{position:absolute;top:24%;bottom:24%;inset-inline:10%;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-family:var(--f-serif);font-weight:900;letter-spacing:.03em;font-size:var(--fs,16px);color:#f0d184;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.32) 50%,rgba(0,0,0,.55));border-top:1px solid rgba(236,202,122,.7);border-bottom:1px solid rgba(236,202,122,.7);text-shadow:0 1px 0 rgba(0,0,0,.7),0 0 5px rgba(240,209,132,.35);white-space:nowrap;overflow:hidden;border-radius:1px}
 #library .bigsp .no{position:absolute;bottom:5%;font:800 14px var(--f-serif);color:#f0d184;text-shadow:0 1px 0 rgba(0,0,0,.7)}
 #library .bigsp.pull{animation:none;opacity:1;transform:translateY(-16px);box-shadow:0 16px 22px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.4);transition:transform .25s ease}
-#library .svhd{position:absolute;inset-inline:0;top:10px;z-index:6;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s}
-#library .svhd.on{opacity:1}
-#library .svhd .p{display:inline-block;background:linear-gradient(180deg,var(--brass1),var(--brass2));color:#2b1c06;font:800 17px var(--f-ui);padding:5px 14px;border-radius:5px;box-shadow:0 2px 5px rgba(0,0,0,.6)}
-#library .svhd small{display:block;margin-top:6px;font-size:13.5px;color:#f1e3c2;text-shadow:0 1px 3px #000}
-#library .svft{position:absolute;inset-inline:0;bottom:14px;z-index:6;display:flex;justify-content:center;gap:8px;opacity:0;transition:opacity .4s;pointer-events:none}
-#library .svft.on{opacity:1;pointer-events:auto}
-#library .svft span{font-size:12px;color:#f1e3c2;text-shadow:0 1px 3px #000;align-self:center}
 /* a volume, out of the case and opened */
 #library .vol{position:absolute;z-index:7;perspective:1600px}
 #library .vol .pg{position:absolute;inset:0;background:#f7f0dc;color:#2f2210;border-radius:4px 10px 10px 4px;box-shadow:0 18px 40px rgba(0,0,0,.7),inset 10px 0 16px -12px rgba(80,50,10,.65);padding:16px 14px;overflow:auto;opacity:0;transition:opacity .3s}
@@ -929,37 +948,26 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
 #library .lst2 li small{font-family:var(--f-ui);font-size:11.5px;font-weight:500;color:#7b6a48}
 #library .crumbs{display:block;font-size:11.5px;font-weight:500;color:var(--on-mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #library .pbtn2{font:600 12.5px var(--f-ui);color:#2b1c06;background:linear-gradient(180deg,var(--brass1),var(--brass2));border:0;border-radius:999px;padding:6px 13px;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.5)}
-@media (prefers-reduced-motion:reduce){#library .scene,#library .vol .cv,#library .dim,#library .plq{transition:none}#library .bigsp{animation:none;opacity:1;transform:none}#library .scene .glint{display:none}}
+@media (prefers-reduced-motion:reduce){#library .stage,#library .vol .cv,#library .dim,#library .area,#library .hbar{transition:none!important}#library .bigsp{animation:none;opacity:1;transform:none}}
 #library .t-burgundy{--tex:url(img/spine-burgundy.webp)}#library .t-navy{--tex:url(img/spine-navy.webp)}#library .t-green{--tex:url(img/spine-green.webp)}#library .t-brown{--tex:url(img/spine-brown.webp)}#library .t-black{--tex:url(img/spine-black.webp)}#library .t-plum{--tex:url(img/spine-plum.webp)}
-/* the cabinet below the shelves: drawers with brass plates, for what one keeps at hand */
-#library .tray{position:absolute;inset-inline:8px;bottom:8px;z-index:8;max-height:72%;overflow:auto;border-radius:14px;background:#f7f0dc;color:#2f2210;box-shadow:0 -10px 30px rgba(0,0,0,.6);padding:14px 14px 10px;transform:translateY(110%);transition:transform .5s cubic-bezier(.3,.7,.2,1)}
+/* what one keeps at hand: a tray of index cards comes up from below */
+#library .tray{position:absolute;inset-inline:8px;bottom:8px;z-index:8;max-height:72%;overflow:auto;border-radius:14px;background:#f7f0dc;color:#2f2210;box-shadow:0 -10px 30px rgba(0,0,0,.6);padding:14px 14px 10px;transform:translateY(calc(100% + 30px));transition:transform .5s cubic-bezier(.3,.7,.2,1)}
 #library .tray.on{transform:none}
 #library .tray h4{margin:0 0 8px;font:800 21px var(--f-serif);display:flex;justify-content:space-between;align-items:center}
 #library .tray h4 button{border:0;background:#e9dcbd;border-radius:999px;font:600 12.5px var(--f-ui);padding:5px 11px;cursor:pointer;color:#2f2210}
 #library .tray li{list-style:none;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:12px 4px;border-top:1px solid #e3d6b6;font:800 18.5px var(--f-serif)}
 #library .tray li small{font:500 12px var(--f-ui);color:#7b6a48}
 #library .tray ul{margin:0;padding:0}
-/* words engraved in gold leaf on the wood: the drawers' names, and "ממשיכים" on the lectern's book */
-#library .drawer,#library .lectbook{position:absolute;border:0;padding:0;background:none;cursor:pointer;border-radius:.8cqw;transition:background-color .25s,box-shadow .25s}
-#library .drawer:hover,#library .lectbook:hover{background-color:rgba(255,226,170,.07)}
-#library .drawer.pulled,#library .lectbook.pulled{background-color:rgba(255,226,170,.12);box-shadow:0 0 2.4cqw rgba(255,214,140,.35)}
-#library .drawer:focus-visible,#library .lectbook:focus-visible{outline:2px solid var(--foil);outline-offset:1px}
-#library .drawer .en,#library .lectbook .en{position:absolute;inset-inline:0;text-align:center;font:900 3.3cqw/1 var(--f-serif);letter-spacing:.02em;white-space:nowrap;
-  color:transparent;background:linear-gradient(180deg,#fbe9b4 0%,#d7b35f 45%,#a77d2e 100%);-webkit-background-clip:text;background-clip:text;
-  filter:drop-shadow(0 .18cqw .08cqw rgba(0,0,0,.75)) drop-shadow(0 -.06cqw 0 rgba(255,236,190,.25))}
-#library .drawer .en{top:13%}
-#library .lectbook .en{top:calc(100% + 1.6cqw);font-size:2.2cqw}
 #library .tray li[data-open]{cursor:pointer}
 #library .tray li[data-open]:active{background:#efe3c4}
 
 
-/* ---- the library: one screen (the bookcase), never scrolled ---- */
+/* ---- the library: one screen (the hall), never scrolled ---- */
 #library.show{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
 #library .hd .ttl{display:grid;justify-items:center;line-height:1.2}
 #library .crumbs,#libread .crumbs{display:block;font:500 11.5px var(--f-ui);color:var(--on-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 #library #lbCase{flex:1;min-height:0}
-#library .slot[disabled]{cursor:default;opacity:.4}
-#library .sp.off,#library .bigsp.off{filter:brightness(.55) saturate(.6)}
+#library .bigsp.off{filter:brightness(.55) saturate(.6)}
 #library .vol .cv{background:radial-gradient(120% 90% at 30% 20%,rgba(255,255,255,.14),transparent 60%),linear-gradient(90deg,rgba(0,0,0,.45),rgba(255,255,255,.06) 14%,rgba(0,0,0,.3)),var(--tex) center/cover}
 #library .bigsp.off::after{content:"⇣";position:absolute;top:4%;font:700 13px var(--f-ui);color:#f0d184}
 #library .lst2 li{cursor:pointer}
@@ -1283,12 +1291,15 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
 <section id="library" class="view">
   <div class="hd">
     <div class="st"><button class="ib" id="lbBack" aria-label="חזרה"><i class="chev"></i></button><button class="ib hide" data-home aria-label="לעמוד הראשי"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button></div>
-    <div class="ttl"><span id="lbT">ספרייה</span><span class="crumbs" id="lbC">לחצו על מדף</span></div>
+    <div class="ttl"><span id="lbT">ספרייה</span><span class="crumbs" id="lbC">גוררים כדי להסתובב בהיכל</span></div>
     <div class="en"><button class="ib" id="lbFind" aria-label="חיפוש"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2 20 20"/></svg></button></div>
   </div>
-  <div class="bc" id="lbCase"><div class="scene" id="lbScene"><div class="glint"></div></div><div class="dim" id="lbDim"></div>
-    <div class="shelfview" id="lbSv" hidden><div class="svrow" id="lbRow"></div></div><div class="svhd" id="lbHd"></div><div class="tray" id="lbTray"></div>
-    <div class="svft" id="lbFt"><span>גוללים לצדדים · לחיצה על כרך שולפת אותו</span></div></div>
+  <div class="bc" id="lbCase">
+    <div class="hall" id="lbHall"><div class="stage" id="lbStage"><div class="floor"></div><div class="ceil"></div></div><div class="shade"></div></div>
+    <div class="hbar" id="lbBar"><div class="dots" id="lbDots"></div><div class="chips" id="lbChips"></div>
+      <div class="hnav"><button class="ar" id="lbPrev" aria-label="התחום הקודם">›</button><button class="enter" id="lbGo">כניסה</button><button class="ar" id="lbNext" aria-label="התחום הבא">‹</button></div></div>
+    <div class="area" id="lbArea"><div class="hero"><img id="lbHero" alt=""><div class="t"><b id="lbAT"></b><i id="lbAN"></i></div></div><div id="lbRows"></div><p class="anote">גוללים מדף לצדדים · לחיצה על כרך שולפת אותו</p></div>
+    <div class="dim" id="lbDim"></div><div class="tray" id="lbTray"></div></div>
 </section>
 <section id="libread" class="view">
   <div class="hd">
@@ -1325,7 +1336,7 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
   <div class="frame"><div class="leaf">
   <div class="aboutbody">
     <h3>סידור וחומש בית אהרן וישראל</h3>
-    <p class="ab-sub">נוסח קרלין סטולין · גרסה <span data-ver>2.44</span> · ניתן בחינם</p>
+    <p class="ab-sub">נוסח קרלין סטולין · גרסה <span data-ver>2.45</span> · ניתן בחינם</p>
     <p class="ab-lead">הסידור, החומש, חוק לישראל, ספר תהילים ולוח השנה במקום אחד, בנוסח חסידות קארלין סטאלין.</p>
     <div class="abthanks">
       <h4>תודות</h4>
@@ -1521,7 +1532,7 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
       <p class="hint locnote">העיר קובעת את זמני היום, את הלוח ואת מנהג ארץ ישראל או חוץ לארץ, בכל המסכים.</p>
     </div>
     <div class="kitp" data-title="הספרייה שלך" id="kitLib">
-      <p>מעבר לסידור יש ספרייה: תנ"ך, ש"ס, משנה, הלכה, חסידות, מוסר ועוד. מסמנים מה להוריד לטלפון. ההורדה נעשית ברקע, ואפשר לשנות הכול אחר כך במגירה "שמור בטלפון" שבארון הספרים. ספר שלא הורד נקרא מהאינטרנט.</p>
+      <p>מעבר לסידור יש ספרייה: תנ"ך, ש"ס, משנה, הלכה, חסידות, מוסר ועוד. מסמנים מה להוריד לטלפון. ההורדה נעשית ברקע, ואפשר לשנות הכול אחר כך בכפתור "שמור בטלפון" שבספרייה. ספר שלא הורד נקרא מהאינטרנט.</p>
       <div class="grp" id="kitPacks"></div>
       <p class="hint" id="kitPackSum"></p>
       <div class="grp"><label class="srw"><span>להוריד רק ב-Wi-Fi<small>כדי לא לבזבז את חבילת הגלישה. ההורדה ממתינה עד שיש Wi-Fi.</small></span><button class="sw" role="switch" id="kitWifi" aria-checked="true"></button></label></div>
@@ -1557,24 +1568,24 @@ body::after{content:"";position:fixed;z-index:-1;inset:calc(-14px + env(safe-are
 <!-- the original's question near sunset: the day that passed, or the day that entered (removed by mistake in fb7933d, restored 14.10) -->
 <div class="scrim" id="scrimAsk"></div>
 <div class="askbox" id="askbox" role="dialog" aria-modal="true"><p id="askText"></p><div class="askbtns" id="askBtns"></div></div>
-<script src="hebcal.js?v=mw1kzchq"></script>
+<script src="hebcal.js?v=mxc1fmxb"></script>
 <div class="asbar hide" id="asBar"><button id="asSlow">לאט</button><span id="asSpeed"></span><button id="asFast">מהר</button><button id="asPause">עצירה</button><button id="asStop">ביטול</button></div>
 <button class="asfab hide" id="asFab" aria-label="גלילה אוטומטית" title="גלילה אוטומטית"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13"/><path d="M6 11l6 6 6-6"/><path d="M6 20h12"/></svg></button>
-<script src="calcore.js?v=mw1kzchq"></script>
-<script src="rt.js?v=mw1kzchq"></script>
-<script src="orig.js?v=mw1kzchq"></script>
-<script src="engine.js?v=mw1kzchq"></script>
-<script src="commentary.js?v=mw1kzchq"></script>
-<script src="sizes.js?v=mw1kzchq"></script>
-<script src="app.js?v=mw1kzchq"></script>
-<script src="luach.js?v=mw1kzchq"></script>
-<script src="minyanim-data.js?v=mw1kzchq"></script>
-<script src="minyanim.js?v=mw1kzchq"></script>
-<script src="fullsearch.js?v=mw1kzchq"></script>
-<script src="extras.js?v=mw1kzchq"></script>
+<script src="calcore.js?v=mxc1fmxb"></script>
+<script src="rt.js?v=mxc1fmxb"></script>
+<script src="orig.js?v=mxc1fmxb"></script>
+<script src="engine.js?v=mxc1fmxb"></script>
+<script src="commentary.js?v=mxc1fmxb"></script>
+<script src="sizes.js?v=mxc1fmxb"></script>
+<script src="app.js?v=mxc1fmxb"></script>
+<script src="luach.js?v=mxc1fmxb"></script>
+<script src="minyanim-data.js?v=mxc1fmxb"></script>
+<script src="minyanim.js?v=mxc1fmxb"></script>
+<script src="fullsearch.js?v=mxc1fmxb"></script>
+<script src="extras.js?v=mxc1fmxb"></script>
 <script src="vendor/daf-renderer.js"></script>
-<script src="library.js?v=mw1kzchq"></script>
-<script src="compass.js?v=mw1kzchq"></script>
-<script src="guide.js?v=mw1kzchq"></script>
+<script src="library.js?v=mxc1fmxb"></script>
+<script src="compass.js?v=mxc1fmxb"></script>
+<script src="guide.js?v=mxc1fmxb"></script>
 </body>
 </html>

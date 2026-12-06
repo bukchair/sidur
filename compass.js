@@ -16,8 +16,8 @@
   const where = () => {
     const c = place(), il = !!c.isInIsrael;
     if (S.gps) return { lat: S.gps.lat, lon: S.gps.lon, name: 'המקום שלך', il, exact: true };
-    if (typeof shulGps !== 'undefined' && shulGps) return { lat: shulGps.lat, lon: shulGps.lon, name: 'המקום שלך', il, exact: true };
-    const p = typeof cityPos === 'function' ? cityPos() : null; return p ? { lat: p.lat, lon: p.lon, name: (c.name || '').split(',')[0], il } : null;
+    /* the city of the settings (or the live place, when the user turned that on): the compass keeps no helper of another screen */
+    return c.latitude ? { lat: toDeg(c.latitude), lon: toDeg(c.longitude), name: (c.name || '').split(',')[0], il } : null;
   };
   const bearing = w => (w.il || S.method === 'g') ? great(w, TEMPLE) : rhumb(w, TEMPLE);
   /* the dial: the four winds engraved on the brass, and the needle */
@@ -55,7 +55,12 @@
   function precise() {
     if (!navigator.geolocation) return;
     $('#cmpMsg').querySelector('#cmpGps') && ($('#cmpGps').textContent = 'מאתר מיקום...');
-    navigator.geolocation.getCurrentPosition(p => { S.gps = { lat: p.coords.latitude, lon: p.coords.longitude }; draw(); }, () => { S.gpsFail = true; draw(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    const got = p => { S.gps = { lat: p.coords.latitude, lon: p.coords.longitude }; S.gpsFail = false; draw(); };
+    /* satellites first; indoors they often give nothing, so the network's place is asked next. A refusal is told apart from "no place found" */
+    navigator.geolocation.getCurrentPosition(got, e => {
+      if (e && e.code === 1) { S.gpsFail = 'denied'; return draw(); }
+      navigator.geolocation.getCurrentPosition(got, e2 => { S.gpsFail = e2 && e2.code === 1 ? 'denied' : 'none'; draw(); }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 });
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
   function draw() {
     if (curView !== 'compass') return;
@@ -64,7 +69,9 @@
     const d = km(w, TEMPLE);
     if (d < 3 && !w.exact) {   /* the city is Jerusalem itself: its point says nothing about the street, so the exact place is asked first */
       $('#cmpDial').style.transform = ''; $('#cmpNdl').style.opacity = '0'; $('#cmpStage').classList.remove('on');
-      $('#cmpMsg').innerHTML = S.gpsFail ? '<b>לא התקבל מיקום</b>בירושלים צריך את המיקום המדויק. אפשר לאשר מיקום להגדרות האפליקציה ולנסות שוב.<button class="pbtn main" id="cmpGps">ניסיון נוסף</button>'
+      const canSet = window.SidurNative && SidurNative.appSettings;
+      $('#cmpMsg').innerHTML = S.gpsFail === 'denied' ? '<b>הסידור לא קיבל אישור למיקום</b>בירושלים צריך את המיקום המדויק. בהגדרות האפליקציה בוחרים "הרשאות", "מיקום", ומאשרים בזמן השימוש.' + (canSet ? '<button class="pbtn main" id="cmpSet">פתיחת ההגדרות</button>' : '') + '<button class="pbtn" id="cmpGps">ניסיון נוסף</button>'
+        : S.gpsFail ? '<b>לא התקבל מיקום</b>כדאי לוודא ששירותי המיקום בטלפון דולקים, ולנסות שוב ליד חלון או בחוץ.<button class="pbtn main" id="cmpGps">ניסיון נוסף</button>'
         : '<b>בירושלים מכוונים אל מקום המקדש עצמו</b>הכיוון משתנה משכונה לשכונה, ולכן צריך את המיקום המדויק.<button class="pbtn main" id="cmpGps">איתור המיקום שלי</button>';
       $('#cmpWhere').textContent = w.name; $('#cmpDeg').textContent = 'לפי המיקום המדויק'; $('#cmpKm').textContent = d.toFixed(1) + ' ק"מ'; $('#cmpMethod').classList.add('hide');
       $('#cmpNote').textContent = ''; return;
@@ -93,6 +100,8 @@
     clearInterval(open.t); open.t = setInterval(() => { if (curView !== 'compass') { clearInterval(open.t); stop(); } else draw(); }, 1000);
   }
   $('#cmpMethod').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; S.method = b.dataset.m; store.set('cmpMethod', S.method); draw(); };
-  $('#cmpMsg').onclick = e => { if (e.target.id === 'cmpAsk') ask(); if (e.target.id === 'cmpGps') precise(); };
+  $('#cmpMsg').onclick = e => { if (e.target.id === 'cmpAsk') ask(); if (e.target.id === 'cmpGps') precise(); if (e.target.id === 'cmpSet') { try { SidurNative.appSettings(); } catch (err) { } } };
+  /* back from the settings screen: try again by itself */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && curView === 'compass' && S.gpsFail === 'denied') precise(); });
   window.SidurCompass = { open };
 })();
