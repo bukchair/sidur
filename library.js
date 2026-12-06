@@ -55,14 +55,15 @@
   function refreshInstalled() {
     try { L.installed = N && N.libPacks ? (JSON.parse(N.libPacks()).installed || {}) : {}; } catch (e) { L.installed = {}; }
   }
-  const OUT_ID = /^targum_neofiti$/, OUT_AUTHOR = ['שד"ל', "יצחק שמואל רג'יו", 'משה דוד קאסוטו', 'יונתן זקס'];
+  /* the owner's rulings of 6.12.2026: academic and modern works are not part of this library */
+  const OUT_ID = /^(targum_neofiti$|em_lamikra$|meavur_haaretz_on_joshua$|ish_leshivto_on_judges$|ish_kilvavo_on_samuel$|chibbah_yeteirah_on_torah$|david_zvi_hoffmann_on_|karati_bekhol_lev$|introductions_to_amoraic_literature$|introductions_to_tanaitic_literature$|ahevukha_ad_mavet$|yein_levanon_on_avot$|a_new_israeli_commentary_on_pirkei_avot$|sifrei_zuta_midrashah_shel_lod$|care_of_the_critically_ill$|hahalakhah_kochah_vetafkidah$|peninei_halakhah_|sefer_puah$|shaleach_teshalach$|tenai_benissuin_uveget$|torat_hahiggayon_bahalakhah$|bepardes_hachasidut_vehakabbalah$|the_wars_of_god$|jewish_legal_writings_by_women$|mishnat_eretz_yisrael_|ohr_layesharim_on_)/, OUT_AUTHOR = ['שד"ל', "יצחק שמואל רג'יו", 'משה דוד קאסוטו', 'יונתן זקס', 'הרב אברהם יצחק הכהן קוק'];
   const partsOf = p => (p && p.parts ? p.parts.map(f => f.replace(/\.zip$/, '')) : [p ? p.id : '']);
   const packIn = id => { const p = L.packs.find(x => x.id === id); return !!p && partsOf(p).every(x => L.installed[x]); };
   const have = b => !b.pack || packIn(b.pack) || !LOCAL;      /* in a browser everything reads online */
 
   /* ---------------- the sets on the shelves, from the catalog ---------------- */
   /* the eight walls, in the order one meets them turning left, and the sets that stand in each */
-  const WALLS = [{ id: 'tanakh', name: 'תנ"ך', sets: ['tanakh'] }, { id: 'talmud', name: 'תלמוד', sets: ['bavli', 'minor', 'yeru'] }, { id: 'mishnah', name: 'משנה', sets: ['mishna'] }, { id: 'midrash', name: 'מדרש', sets: ['midrash'] },
+  const WALLS = [{ id: 'tanakh', name: 'תנ"ך', sets: ['tanakh', 'mefarshim'] }, { id: 'talmud', name: 'תלמוד', sets: ['bavli', 'minor', 'yeru'] }, { id: 'mishnah', name: 'משנה', sets: ['mishna'] }, { id: 'midrash', name: 'מדרש', sets: ['midrash'] },
     { id: 'halakhah', name: 'הלכה', sets: ['shulchan', 'rambam', 'halacha'] }, { id: 'chasidut', name: 'חסידות', sets: ['chasidut'] }, { id: 'musar', name: 'מוסר', sets: ['musar'] }, { id: 'kabbalah', name: 'קבלה', sets: ['kabbalah'] }];
   /* what one keeps at hand, under the hall */
   const KEEP = [{ t: 'ממשיכים', k: 'lect' }, { t: 'לימוד היום', k: 'today' }, { t: 'מועדפים', k: 'fav' }, { t: 'אחרונים', k: 'recent' }, { t: 'סימניות', k: 'marks' }, { t: 'שמור בטלפון', k: 'save' }];
@@ -80,9 +81,13 @@
     const sa = pick(b => b.shelf === 'halakhah' && /^(שולחן ערוך|טור)$/.test(b.group[0] || ''));
     const rambam = pick(b => b.shelf === 'halakhah' && b.group[0] === 'משנה תורה');
     const halacha = pick(b => b.shelf === 'halakhah' && !sa.includes(b) && !rambam.includes(b));
+    /* the commentators of the Tanakh stand on a shelf of their own, one volume to a commentator, the great ones of the Torah first */
+    const idx = new Map(L.cat.books.map((b, i) => [b.id, i])), at = b => idx.get(b.on) ?? 1e9, pri = v => { const i = PRI.findIndex(r => v.books.some(b => r.test(b.id))); return i < 0 ? 99 : i; };
+    const mef = grouped(L.cat.books.filter(b => b.kind === 'commentary' && b.shelf === 'tanakh' && b.he), fam).map((v, i) => ({ name: v.name, books: v.books.sort((x, y) => at(x) - at(y)), i })).sort((x, y) => (pri(x) - pri(y)) || (x.i - y.i));
     const chas = pick(b => b.shelf === 'chasidut'); const ba = chas.findIndex(b => b.he === 'בית אהרן'); if (ba > 0) chas.unshift(chas.splice(ba, 1)[0]);
     SETS = [
       { id: 'tanakh', name: 'תנ"ך', full: 'תנ"ך', sub: 'ניקוד וטעמים · מצודות ומפרשים', tex: 'navy', vols: vols(tanakh) },
+      { id: 'mefarshim', name: 'מפרשים', full: 'מפרשי התנ"ך', sub: 'רש"י, אור החיים, רמב"ן, אבן עזרא ועוד', tex: 'burgundy', vols: mef },
       { id: 'chasidut', name: 'חסידות', full: 'ספרי חסידות', sub: 'בית אהרן בראש המדף', tex: 'black', vols: vols(chas) },
       { id: 'bavli', name: 'ש"ס בבלי', full: 'ש"ס בבלי', sub: 'עם רש"י ותוספות', tex: 'burgundy', vols: vols(bavli) },
       { id: 'minor', name: 'מסכתות קטנות', full: 'מסכתות קטנות וספרי עזר', sub: 'אבות דרבי נתן, סופרים, שמחות ועוד', tex: 'green', vols: vols(minor) },
